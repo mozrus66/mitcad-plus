@@ -161,8 +161,12 @@ function Get-Pinned([string]$Url, [string]$File, [string]$Sha256) {
 Write-Host "== vcpkg: the manifest's libraries ($Triplet)"
 # The same manifest and baseline as Mitcad's own build, so the libraries
 # Cycles is compiled against are the ones Mitcad links.
-Invoke-Native (Join-Path $VcpkgRoot 'vcpkg.exe') @('install', "--x-manifest-root=$Repo",
-  "--x-install-root=$VcpkgInstalled", '--triplet', $Triplet, '--no-print-usage') (Join-Path $Prefix 'vcpkg.log')
+$VcpkgInstall = @('install', "--x-manifest-root=$Repo",
+  "--x-install-root=$VcpkgInstalled", '--triplet', $Triplet, '--no-print-usage')
+if ($env:VCPKG_OVERLAY_TRIPLETS) {
+  $VcpkgInstall += "--overlay-triplets=$($env:VCPKG_OVERLAY_TRIPLETS)"
+}
+Invoke-Native (Join-Path $VcpkgRoot 'vcpkg.exe') $VcpkgInstall (Join-Path $Prefix 'vcpkg.log')
 $Deps = Join-Path $VcpkgInstalled $Triplet
 $DepsCMake = $Deps -replace '\\', '/'
 

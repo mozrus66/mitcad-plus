@@ -15,6 +15,7 @@
 # render steps stop before the job limit so that cache is saved even when
 # the port build itself does not finish. The release configure leaves
 # MITCAD_HEIF off, so the manifest install skips the default heif feature.
+# The overlay triplet x64-windows builds release libraries only.
 name: Windows x64 release
 
 on:
@@ -27,7 +28,7 @@ permissions:
 
 concurrency:
   group: windows-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   MITCAD_ROOT: C:\dev
@@ -38,6 +39,7 @@ env:
   VCPKG_BINARY_SOURCES: clear;files,C:\dev\vcpkg-cache,readwrite
   VCPKG_MANIFEST_NO_DEFAULT_FEATURES: "1"
   VCPKG_FORCE_SYSTEM_BINARIES: "1"
+  VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
   MITCAD_RENDER_JOBS: "4"
   MITCAD_RENDER_CUDA: "0"
   MITCAD_BROWSER_COMPONENT: "OFF"
@@ -58,16 +60,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for i in $(seq 1 40); do
+          for i in $(seq 1 6); do
             if keys=$(gh api "repos/${GITHUB_REPOSITORY}/actions/caches?per_page=100" --jq '.actions_caches[].key' 2>/tmp/caches.err); then
               if printf '%s\n' "$keys" | grep -q '^win-libs-'; then
                 echo "win-libs cache is present"
                 gh api "repos/${GITHUB_REPOSITORY}/actions/caches?per_page=100" --jq '.actions_caches[] | select(.key | startswith("win-libs-")) | {key, size_in_bytes, created_at}'
                 exit 0
               fi
-              echo "no win-libs cache yet (${i}/40)"
+              echo "no win-libs cache yet (${i}/6)"
             else
-              echo "cache list failed (${i}/40)"
+              echo "cache list failed (${i}/6)"
               cat /tmp/caches.err || true
             fi
             sleep 30
@@ -109,7 +111,7 @@ jobs:
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**', 'triplets/**') }}
           restore-keys: |
             win-libs-
 
@@ -190,7 +192,7 @@ jobs:
           New-Item -ItemType Directory -Force C:\dev\vcpkg-cache | Out-Null
           $before = @(Get-ChildItem C:\dev\vcpkg-cache -File -ErrorAction SilentlyContinue)
           Write-Host "vcpkg binary cache before: $($before.Count) files, $(($before | Measure-Object Length -Sum).Sum) bytes"
-          cmd /c "tools\dev-env\msvc.cmd C:\dev\vcpkg\vcpkg.exe install --triplet x64-windows --x-manifest-root=%GITHUB_WORKSPACE% --clean-after-build"
+          cmd /c "tools\dev-env\msvc.cmd C:\dev\vcpkg\vcpkg.exe install --triplet x64-windows --overlay-triplets=%GITHUB_WORKSPACE%\triplets --x-manifest-root=%GITHUB_WORKSPACE% --clean-after-build"
           if ($LASTEXITCODE -ne 0) { throw "vcpkg install failed ($LASTEXITCODE)" }
           $after = @(Get-ChildItem C:\dev\vcpkg-cache -File -ErrorAction SilentlyContinue)
           Write-Host "vcpkg binary cache after: $($after.Count) files, $(($after | Measure-Object Length -Sum).Sum) bytes"
@@ -216,7 +218,7 @@ jobs:
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**', 'triplets/**') }}
 
       - name: Upload vcpkg binary cache
         if: always()
@@ -253,7 +255,7 @@ jobs:
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**', 'triplets/**') }}
           fail-on-cache-miss: true
 
       - name: Restore render cache
@@ -264,7 +266,7 @@ jobs:
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
             C:\dev\vcpkg-cache
-          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}
           restore-keys: |
             win-render-
 
@@ -288,7 +290,7 @@ jobs:
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
             C:\dev\vcpkg-cache
-          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}
 
   build:
     needs: [libs, render]
@@ -318,7 +320,7 @@ jobs:
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**', 'triplets/**') }}
           fail-on-cache-miss: true
 
       - name: Restore render cache
@@ -328,7 +330,7 @@ jobs:
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
             C:\dev\vcpkg-cache
-          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}
           fail-on-cache-miss: true
 
       - name: Host tools
@@ -352,7 +354,7 @@ jobs:
 
       - name: Configure
         shell: cmd
-        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps
+        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE%/triplets
 
       - name: Build
         shell: cmd
