@@ -213,7 +213,7 @@ fn a_sketch_s_curves_go_to_an_iges_file_as_free_curves() {
         json!({"cmd": "export_sketch", "sketch": "Sketch1", "path": svg}),
     );
     assert!(
-        error.contains("sketches are exported to .iges or .dxf files"),
+        error.contains("sketches are exported to .svg, .iges or .dxf files"),
         "{error}"
     );
     remove_temp(&dir);

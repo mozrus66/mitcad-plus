@@ -88,6 +88,8 @@ mod face_colors;
 pub(crate) use face_colors::{color_key, imported_color_look};
 // A sketch's curves in an IGES file as wire geometry (mitcad#3540).
 mod sketch_iges;
+// A sketch's curves in an SVG file at true millimetre scale (MitCad Plus).
+mod sketch_svg;
 // Support Regions written as a slicer's support painting (mitcad#4406).
 mod support_marks;
 // The bodies sent as one part: one 3MF part, one STL mesh (mitcad#5564).

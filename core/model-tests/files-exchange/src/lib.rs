@@ -36,6 +36,8 @@ mod drawing_pack_3531_tests;
 // A sketch's curves, such as a whole-body Intersect section, written to an
 // IGES file as wire geometry (mitcad#3540).
 mod sketch_iges_3540_tests;
+// A sketch written to an SVG file at true millimetre scale (MitCad Plus).
+mod sketch_svg_tests;
 // Every body of a STEP, IGES or OBJ export written in its look as the view
 // shows it, a body without an appearance in the default one (mitcad#3677).
 mod body_look_colors_3677_tests;

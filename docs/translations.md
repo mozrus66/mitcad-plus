@@ -7,8 +7,8 @@ mitcad#2650), Ukrainian (`uk`, mitcad#2657), German (`de`, mitcad#2653), French 
 mitcad#2651), Polish (`pl`, mitcad#3005), Hungarian (`hu`), Czech (`cs`), Korean (`ko`),
 European Portuguese (`pt_PT`), Bulgarian (`bg`), Romanian (`ro`), Croatian (`hr`), Greek
 (`el`), Dutch (`nl`), Irish (`ga`), Latvian (`lv`), Maltese (`mt`), Lithuanian (`lt`),
-Swedish (`sv`), Slovak (`sk`), Slovenian (`sl`), Danish (`da`), Estonian (`et`), Turkish (`tr`, mitcad#4513)
-and Vietnamese (`vi`, mitcad#5655).
+Swedish (`sv`), Slovak (`sk`), Slovenian (`sl`), Danish (`da`), Estonian (`et`), Turkish (`tr`, mitcad#4513),
+Vietnamese (`vi`, mitcad#5655) and Russian (`ru`).
 Users choose the language in Preferences › General › Language ([user guide](user-guide/preferences-and-diagnostics.md#language)).
 
 ## How it works
@@ -2185,6 +2185,35 @@ The interface uses the system font. Its Ukrainian letters include і, ї, є and
 | Break, Split at Point, Blend Curve (sketch) | Розірвати, Розділити в точці, Спряження кривих |  |
 | Extend to Meet (sketch) | Подовжити до перетину |  |
 | Sheet Parts (the tab) | Листові деталі | The tab holds sheet metal, board and laser-cut sheet tools. |
+
+### Russian (ru)
+
+Russian uses the terms of Russian CAD courses and of the programs people
+already use: грань, ребро, эскиз, выдавливание, скругление, фаска.
+Commands are short nouns or infinitives («Выберите грань»). The language
+names itself **Русский**. For a count with `%n`, Qt selects three forms:
+1 and 21 take the first, 2–4 and 22–24 the second, and 0, 5–20 and 11–14
+the third. The orientation cube's faces are ПЕРЕД, ЗАД, ЛЕВО, ПРАВО,
+ВЕРХ, НИЗ. Qt ships `qtbase_ru.qm`.
+
+The interface follows Preferences › General › Language, `--language`,
+`MITCAD_LANGUAGE`, or the system's first language. Russian is not forced
+when the setting is another language: an unfinished text in another
+catalogue stays English.
+
+| English | Russian (ru) | Note |
+|---|---|---|
+| design | модель | The CAD document. |
+| feature | операция | |
+| sketch | эскиз | |
+| face | грань | |
+| edge | ребро | |
+| body | тело | |
+| extrude | выдавливание | |
+| fillet | скругление | A weld's fillet stays угловой шов. |
+| chamfer | фаска | |
+| clearance (a fit) | зазор | |
+| FPV And Print | FPV и печать | The tab of the FPV and print helpers. |
 
 ### Japanese (ja)
 

@@ -619,6 +619,8 @@ if(BUILD_TESTING)
   # Press Pull on a face continued Straight or Along the walls, tapered
   # (mitcad#1850).
   target_sources(test_geometry PRIVATE tests/test_press_pull.cpp)
+  # Cleanup of imported or split bodies (MitCad Plus).
+  target_sources(test_geometry PRIVATE tests/test_cleanup.cpp)
   target_link_libraries(test_geometry PRIVATE mitcad_geometry_analysis)
   target_link_libraries(test_geometry PRIVATE mitcad_geometry mitcad_warnings)
   # test_thread.cpp's speed check takes the time scale of a slower machine
@@ -691,7 +693,8 @@ if(BUILD_TESTING)
     shell_thin_parts
     face_outline
     taper_events
-    press_pull)
+    press_pull
+    cleanup)
   foreach(part IN LISTS geometry_suite_parts)
     add_test(NAME geometry.suite.${part} COMMAND test_geometry --part ${part})
     set_tests_properties(geometry.suite.${part} PROPERTIES LABELS geometry_suite)
@@ -1162,6 +1165,11 @@ target_sources(mitcad_geometry PRIVATE
   src/rebuild_surface.cpp
   src/sheet_faces.hpp
   include/mitcad/geometry/rebuild_surface.hpp)
+
+# Cleanup of imported or split bodies (MitCad Plus).
+target_sources(mitcad_geometry PRIVATE
+  src/cleanup.cpp
+  include/mitcad/geometry/cleanup.hpp)
 
 # The curves of a silhouette or an isocline walked over a face, put on the
 # face exactly: face_outline.cpp's isoclines (mitcad#7003).

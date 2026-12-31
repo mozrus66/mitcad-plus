@@ -1131,7 +1131,7 @@ grep -q "^GET /release/$asset " "$WORK/requests.log" || ui_fail "the AppImage wa
 # The new process is the AppImage's own, no child of this script.
 UI_WINDOW=""
 for _ in $(seq 1 100); do
-  UI_WINDOW=$(xdotool search --onlyvisible --name ' - MitCad [^ ]+$' 2> /dev/null | head -1)
+  UI_WINDOW=$(xdotool search --onlyvisible --name ' - MitCad( Plus)? [^ ]+$' 2> /dev/null | head -1)
   [ -n "$UI_WINDOW" ] && break
   sleep 0.2
 done

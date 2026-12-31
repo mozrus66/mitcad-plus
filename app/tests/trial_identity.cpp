@@ -63,7 +63,7 @@ int main() {
   CHECK(!trialIdentity());
   CHECK(trialIdentityProblem().isEmpty());
   CHECK(runningVersion("0.94.0") == QStringLiteral("0.94.0"));
-  CHECK(windowProgramText(QStringLiteral("0.94.0")) == QStringLiteral("MitCad 0.94.0"));
+  CHECK(windowProgramText(QStringLiteral("0.94.0")) == QStringLiteral("MitCad Plus 0.94.0"));
   CHECK(trialReportLine().isEmpty());
 
 #if MITCAD_TRIAL_IDENTITY && !defined(__APPLE__)
@@ -116,8 +116,8 @@ int main() {
   // The option off (or macOS): the good file changes nothing.
   CHECK(!trialIdentityBuiltIn());
   // Started with --experimental, the title says so (mitcad#7998).
-  CHECK(windowProgramText(QStringLiteral("0.94.0")) == QStringLiteral("MitCad 0.94.0"));
-  CHECK(windowProgramText(QStringLiteral("0.94.0"), true) == QStringLiteral("MitCad 0.94.0 Experimental"));
+  CHECK(windowProgramText(QStringLiteral("0.94.0")) == QStringLiteral("MitCad Plus 0.94.0"));
+  CHECK(windowProgramText(QStringLiteral("0.94.0"), true) == QStringLiteral("MitCad Plus 0.94.0 Experimental"));
   CHECK(put(folder, kGood));
   CHECK(!loadTrialIdentityFrom(folder.path()));
   CHECK(!trialIdentity());

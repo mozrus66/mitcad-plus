@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+# The Russian interface: ribbon labels, command search by
+# the English name, the language selector and a translated model refusal.
+# Each step checks what the language's texts decide, none a layout's room
+# (mitcad#6038):
+# Layouts: Floating
+expect-ever '^Language: ru [(]--language[)]$' 30
+wait-idle
+expect-ribbon-labels Начало Тела 'FPV и печать' Поверхности Сетка 'Листовые детали' Сборка Построение Статика 'Модальный анализ' Устойчивость Теплообмен Термоупругость 'Нелинейный анализ' Усталость 'Испытание на падение' Вибрация Топология 'Прочность печати' 'Летательный аппарат' 'Воздушный винт' Насос 'Внешнее обтекание' 3D-печать Лазер Пила ЧПУ Управление
+
+model-command-refused '{"cmd":"rename_feature","uid":"F999","name":"Renamed"}'
+expect-ever '^Message band: error Операция не существует$' 10
+
+# Fit has the same English name on every platform.
+command tools.search
+focus-widget commandSearchInput
+type fit
+expect-command-search fit view.fit
+mark
+key Return
+expect-log '^Command search chose view.fit$'
+wait-idle
+
+command tools.preferences.general
+focus-dialog '^Настройки$'
+qt-choice preferencesLanguage 'Русский'
+expect-widget-property preferencesLanguage currentText 'Русский'
+expect-widget-whole preferencesLanguage
+
+# Both context-sensitive labels come from the shipped application catalogue.
+key Escape
+focus-main
+model-command '{"cmd":"sketch.create"}'
+model-command '{"cmd":"sketch.add_rectangle","sketch":"F1","corner":[30,0],"width":10,"height":10}'
+wait-idle
+expect-widget-property autoselect_drawn text 'Начерченные профили (1)'
+command solid.extrude
+expect-widget-property input_start currentText 'Плоскость профиля'
+key Escape
+focus-main
+
+# The inserted label names a field and keeps its original case.
+command insert.image_reference
+expect-ever '^Message band: hint Опорное изображение[.] Выберите объект для поля «Плоскость»[.]' 10
+key Escape
+focus-main

@@ -598,7 +598,9 @@ CommandDef MainWindow::decalCommand() {
         entry.insert(QStringLiteral("opacity"), std::isfinite(opacity) ? std::clamp(opacity / 100.0, 0.0, 1.0) : 1.0);
         entry.insert(QStringLiteral("pixels"), QJsonArray{placed->source.columns, placed->source.rows});
         if (const std::optional<DecalShown> shown = decalOf(entry)) {
-          panel.emplace();
+          // Clang with libstdc++ 14 rejects optional::emplace() for this
+          // nested panel; assignment default-constructs the same value.
+          panel = DecalPanel{};
           panel->decal = *shown;
           panel->editing = editing;
           panel->file = file;

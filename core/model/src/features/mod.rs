@@ -48,6 +48,7 @@ pub mod scale;
 
 // Face operations (F2).
 pub mod delete_face;
+pub mod delete_redundant;
 pub mod draft;
 #[cfg(test)]
 mod f2_tests;
@@ -55,6 +56,7 @@ pub mod face_refs;
 #[cfg(test)]
 mod geometry_notes_tests;
 pub mod offset_face;
+pub mod remove_fillets;
 pub mod replace_face;
 pub mod shell;
 pub mod split_body;
@@ -140,9 +142,11 @@ pub use {
 
 // Face operations (F2).
 pub use delete_face::DeleteFaceDef;
+pub use delete_redundant::DeleteRedundantDef;
 pub use draft::DraftDef;
 pub use face_refs::UNSUPPORTED;
 pub use offset_face::OffsetFaceDef;
+pub use remove_fillets::{FilletConvexity, RemoveFilletsDef};
 pub use replace_face::ReplaceFaceDef;
 pub use shell::ShellDef;
 pub use split_body::SplitBodyDef;
@@ -770,6 +774,9 @@ feature_types! {
     Draft(DraftDef),
     OffsetFace(OffsetFaceDef),
     DeleteFace(DeleteFaceDef),
+    // Cleanup of imported or split bodies (MitCad Plus).
+    DeleteRedundant(DeleteRedundantDef),
+    RemoveFillets(RemoveFilletsDef),
     ReplaceFace(ReplaceFaceDef),
     SplitBody(SplitBodyDef),
     SplitFace(SplitFaceDef),

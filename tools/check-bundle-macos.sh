@@ -178,6 +178,9 @@ fi
 if [ ! -s "$contents/Resources/translations/qtbase_uk.qm" ]; then
   fail "$contents/Resources/translations/qtbase_uk.qm" "Qt's Ukrainian catalogue is missing"
 fi
+if [ ! -s "$contents/Resources/translations/qtbase_ru.qm" ]; then
+  fail "$contents/Resources/translations/qtbase_ru.qm" "Qt's Russian catalogue is missing"
+fi
 if [ ! -s "$contents/Resources/translations/qtbase_pt_BR.qm" ]; then
   fail "$contents/Resources/translations/qtbase_pt_BR.qm" "Qt's Brazilian Portuguese catalogue is missing"
 fi

@@ -10,6 +10,7 @@
           "group": "CREATE",
           "entries": [
             {"command": "sketch.create", "button": true},
+            "sketch.quick_on_face",
             "-",
             {"command": "solid.extrude", "button": true},
             {"command": "solid.revolve", "button": true},
@@ -78,7 +79,10 @@
             "solid.replace_face",
             "solid.fill_cavity",
             "solid.split_face",
+            "solid.knife",
             "solid.delete_face",
+            "solid.delete_redundant",
+            "solid.remove_fillets",
             {
               "submenu": "Synchronous Modeling",
               "entries": [
@@ -116,6 +120,10 @@
             },
             "-",
             "solid.move",
+            "solid.transform_gizmo",
+            "solid.transform_world_axes",
+            "solid.transform_pivot",
+            "solid.transform_values",
             "solid.clone_body",
             "solid.align",
             "-",
@@ -255,6 +263,36 @@
           "group": "SELECT",
           "entries": [
             {"extra": "solid.selection"}
+          ]
+        }
+      ]
+    },
+    {
+      "tab": "FPV",
+      "groups": [
+        {
+          "group": "MOUNTS",
+          "entries": [
+            {"command": "fpv.mount", "button": true},
+            {"command": "fpv.copy_align", "button": true},
+            {"command": "fpv.clearance", "button": true}
+          ]
+        },
+        {
+          "group": "FRAME",
+          "entries": [
+            {"command": "fpv.face_edit", "button": true},
+            {"command": "fpv.symmetric", "button": true},
+            {"command": "fpv.dressup", "button": true},
+            {"command": "fpv.pad", "button": true},
+            {"command": "fpv.channel", "button": true},
+            {"command": "fpv.fairing", "button": true}
+          ]
+        },
+        {
+          "group": "PRINT PREP",
+          "entries": [
+            {"command": "fpv.print", "button": true}
           ]
         }
       ]
@@ -2705,6 +2743,7 @@
         "-",
         "file.import",
         "file.export",
+        "file.export_sketch_svg",
         "file.print",
         "file.drawing_book",
         "-",
@@ -2884,7 +2923,9 @@
             "tools.macro_stop",
             "-",
             "tools.macro_save",
-            "tools.run_script"
+            "tools.run_script",
+            "tools.user_commands",
+            "tools.save_user_command"
           ]
         },
         "-",

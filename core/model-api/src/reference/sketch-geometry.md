@@ -1700,7 +1700,7 @@ in it, written to a DXF or an IGES file:
    picked in the Browser. Every curve where the plane cuts the body's
    faces goes into the sketch, outlines and the contours of holes alike,
    without picking edge by edge.
-3. `export_sketch` to a `.dxf` file, or to an `.igs` or `.iges` file:
+3. `export_sketch` to a `.dxf` file, to an `.igs` or `.iges` file, or to an `.svg` file:
 
 ```json
 {"cmd": "export_sketch", "sketch": "Sketch2", "path": "slice.igs", "units": "mm"}
@@ -1728,7 +1728,10 @@ An IGES file of a sketch holds:
 
 The result is `{"path", "format": "iges", "curves": <count>, "units",
 "construction", "points": false}`. Another file type is refused with
-`<path>: sketches are exported to .iges or .dxf files`. A sketch without
+`<path>: sketches are exported to .svg, .iges or .dxf files`. An `.svg`
+file is written at true millimetre scale: one SVG unit is one millimetre,
+and the result is `{"path", "format": "svg", "curves", "units": "mm",
+"construction", "points": false}`. A sketch without
 curves is refused with `<sketch> has no curves to export`. The export
 changes nothing (no undo step); the source body and the sketch stay as
 they are, and a linked section follows edits made before the export.

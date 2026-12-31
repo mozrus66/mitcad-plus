@@ -134,7 +134,7 @@ void shippedDefaultTests() {
   // workspace's study types after Build (mitcad#1335, mitcad#5712); a
   // drawing's Model tab's DRAFTING after CUT SHEET (mitcad#5348), its
   // SKETCH MODE after it (mitcad#5926).
-  CHECK(tabs == (QStringList{QStringLiteral("START"), QStringLiteral("SOLID"), QStringLiteral("SURFACE"),
+  CHECK(tabs == (QStringList{QStringLiteral("START"), QStringLiteral("SOLID"), QStringLiteral("FPV"), QStringLiteral("SURFACE"),
                              QStringLiteral("MESH"), QStringLiteral("SHEET PARTS"), QStringLiteral("ASSEMBLY"), QStringLiteral("BUILD"),
                              QStringLiteral("SIMULATE_STATIC"), QStringLiteral("SIMULATE_MODAL"),
                              QStringLiteral("SIMULATE_BUCKLING"), QStringLiteral("SIMULATE_THERMAL"),
@@ -1456,7 +1456,7 @@ void fileMenuTests() {
                        "[PROJECT: file.sync, file.remote_browser, file.project_settings, file.export_drawing_pack, "
                        "file.close_project], "
                        "[SHARE: cloud.publish_design, file.web_viewer, file.update_web_viewer], -, file.import, "
-                       "file.export, file.print, file.drawing_book, -, file.exit"));
+                       "file.export, file.export_sketch_svg, file.print, file.drawing_book, -, file.exit"));
   for (const char* id :
        {"file.new_design", "file.open_from_project", "file.open_read_only", "file.open_project", "file.open_remote",
         "file.save_to_project", "file.check_remote", "file.export_script", "view.export_snapshot", "view.export_turntable",

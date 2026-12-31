@@ -881,6 +881,7 @@ int modelMessageTests() {
                    {"mitcad_et.qm", false, false},
                    {"mitcad_tr.qm", false, false},
                    {"mitcad_vi.qm", false, false},
+                   {"mitcad_ru.qm", false, true},
                    {"mitcad_xx.qm", true, false}};
   for (const auto& language : languages) {
     QTranslator translator;

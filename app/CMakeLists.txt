@@ -3363,6 +3363,17 @@ target_sources(mitcad PRIVATE commands/CellGridCommands.cpp)
 # are read by the unit test macro_recorder.
 target_sources(mitcad PRIVATE framework/MacroRecorder.cpp framework/MacroRecorder.hpp files/MainWindowScripts.cpp)
 
+# MitCad Plus: transform gizmo, user commands, sketch on a face, knife,
+# cleanup and SVG export.
+target_sources(mitcad PRIVATE
+  plus/TransformGizmo.cpp
+  plus/TransformGizmo.hpp
+  plus/UserCommands.cpp
+  plus/UserCommands.hpp
+  plus/PlusCommands.cpp
+  plus/FpvCommands.cpp
+  plus/FpvCommands.hpp)
+
 # Favorite Parameters (mitcad#2203, GitHub mitcad/Mitcad#547, app/COMMANDS.md
 # "Favorite Parameters"): the starred parameters' rows, the card's content with
 # its fields and sliders, and the main window's card, dock and MANAGE toggle.

@@ -22,7 +22,7 @@ window-resize 1280 800
 wait-idle
 command view.fit
 wait-idle
-expect-ever '^Ribbon workspace: DESIGN [(]tabs SOLID, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, MANAGE[)]$' 30
+expect-ever '^Ribbon workspace: DESIGN [(]tabs SOLID, FPV, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, MANAGE[)]$' 30
 expect-ever '^Ribbon workspace at ' 30
 expect-ever '^Ribbon groups of SIMULATE_STATIC: STUDY, MATERIALS, SUPPORTS, LOADS, CONTACTS, MESH, SOLVE, RESULTS$' 30
 expect-ever '^Ribbon groups of SIMULATE_THERMAL: STUDY, MATERIALS, THERMAL, CONTACTS, MESH, SOLVE, RESULTS$' 30
@@ -99,7 +99,7 @@ wait-idle
 mark
 key Escape
 workspace DESIGN
-wait-log '^Ribbon workspace: DESIGN [(]tabs SOLID, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, MANAGE[)]$'
+wait-log '^Ribbon workspace: DESIGN [(]tabs SOLID, FPV, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, MANAGE[)]$'
 wait-log '^Simulation glyphs: none$'
 wait-idle
 mark

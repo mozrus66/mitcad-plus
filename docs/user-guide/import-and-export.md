@@ -742,6 +742,9 @@ Save](files-and-projects.md#export-on-save). These are the exports:
   in the sketch's coordinates (its origin at the file's origin, z = 0),
   without the construction geometry, the points or the bodies.
   **Source** is shown when the design has sketches.
+- A sketch as SVG: **File › Export Sketch as SVG…** writes the selected
+  sketch at true millimetre scale. One SVG unit is one millimetre, so a
+  60 mm line is 60 mm when the file is opened or cut.
 - The design as a web page that opens in any browser ([Web
   viewer](outputs.md#web-viewer)).
 - glTF (`.glb` or `.gltf`) of all bodies or of the selected bodies, for
@@ -1028,6 +1031,13 @@ undo step named after the file (**Run fillet-block**), so one Undo takes
 it all back. When a step fails, the script stops there, nothing of it
 stays in the design, and the message says which step failed and why
 (**Step 3: …**).
+
+**Tools › Macro › Save User Command…** saves the recorded macro as a named
+command. It appears in Command Search and in **Tools › Macro › User
+Commands…**, and it can have a keyboard shortcut. In the saved steps,
+`$selection.body`, `$selection.faces`, `$selection.edges` and
+`$selection.sketch` are the current selection, and `$param.radius` asks
+for a value and shows a preview before the command is kept.
 
 A script names faces, edges and features as the design that wrote it
 did (`F2` for the second feature). Run a macro on a design like the one

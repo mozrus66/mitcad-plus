@@ -1493,9 +1493,11 @@ impl<K: Kernel> ExchangeOps<K> for Document<K> {
             Some("dxf") => {}
             // The sketch's curves as wire geometry (mitcad#3540).
             Some("igs" | "iges") => return self.export_sketch_iges_command(&command),
+            // True millimetre scale: one SVG unit is one millimetre (MitCad Plus).
+            Some("svg") => return self.export_sketch_svg_command(&command),
             _ => {
                 return Err(ApiError(format!(
-                    "{}: sketches are exported to .iges or .dxf files",
+                    "{}: sketches are exported to .svg, .iges or .dxf files",
                     command.path
                 )));
             }
@@ -1664,6 +1666,10 @@ trait ExchangeLocal<K: Kernel> {
     /// or `ft`; the design's unit when it is one of those, else
     /// millimetres).
     fn export_sketch_iges_command(&self, command: &ExportSketchCommand) -> Result<Value, ApiError>;
+
+    /// `export_sketch` to an `.svg` file (MitCad Plus): the sketch's curves
+    /// at true millimetre scale, one SVG user unit to one millimetre.
+    fn export_sketch_svg_command(&self, command: &ExportSketchCommand) -> Result<Value, ApiError>;
 }
 
 impl<K: Kernel> ExchangeLocal<K> for Document<K> {
@@ -1690,6 +1696,24 @@ impl<K: Kernel> ExchangeLocal<K> for Document<K> {
             "units": unit,
             "construction": command.construction,
             // IGES files of a sketch hold its curves only.
+            "points": false,
+        }))
+    }
+
+    fn export_sketch_svg_command(&self, command: &ExportSketchCommand) -> Result<Value, ApiError> {
+        let sketch = self.exported_sketch(&command.sketch)?;
+        let curves = self.export_sketch_svg(
+            sketch,
+            &command.path,
+            LengthUnit::Millimeter,
+            command.construction,
+        )?;
+        Ok(json!({
+            "path": command.path,
+            "format": "svg",
+            "curves": curves,
+            "units": "mm",
+            "construction": command.construction,
             "points": false,
         }))
     }

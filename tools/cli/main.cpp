@@ -597,7 +597,7 @@ const char* const kUsage = R"(usage:
       with a coordinate system's name or uid writes them in its frame
       (STEP, IGES, BRep, OBJ, STL, 3MF), --occurrence (Arm:1/Pin:2) only
       what that occurrence places.
-  mitcad-cli export-sketch <file.mitcad> <sketch> <out.dxf|out.iges> [--unit mm|cm|m|in|ft] [--r12]
+  mitcad-cli export-sketch <file.mitcad> <sketch> <out.dxf|out.iges|out.svg> [--unit mm|cm|m|in|ft] [--r12]
                            [--construction] [--no-points]
       Writes the geometry of a sketch (uid or name) to a DXF file (R2000,
       or R12 with --r12), in the design's length unit unless --unit says

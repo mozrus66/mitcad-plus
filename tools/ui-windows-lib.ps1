@@ -627,7 +627,7 @@ function Ui-StartApp([string]$Name, [string[]]$Arguments = @(), [switch]$Recover
   $script:UiLastPress = $null
   $clock = [Diagnostics.Stopwatch]::StartNew()
   do {
-    $windows = [UiInput]::Windows($script:UiProcess.Id, ' - MitCad [^ ]+$')
+    $windows = [UiInput]::Windows($script:UiProcess.Id, ' - MitCad( Plus)? [^ ]+$')
     if ($windows.Count -gt 0) { break }
     Start-Sleep -Milliseconds 50
   } while ($clock.ElapsedMilliseconds -lt 20000)
@@ -1838,7 +1838,7 @@ function Ui-Windows([string]$TitlePattern) { return , [UiInput]::Windows($script
 
 # Ui-WindowTitle: the main window's title without the version after
 # "MitCad" (mitcad#1209): "block.mitcad* - MitCad".
-function Ui-WindowTitle { return ([UiInput]::Title($script:UiWindow) -replace ' - MitCad [^ ]+$', ' - MitCad') }
+function Ui-WindowTitle { return ([UiInput]::Title($script:UiWindow) -replace ' - MitCad( Plus)? [^ ]+$', ' - MitCad') }
 
 # Ui-FocusDialog "title regex" [-Except windows]: waits for a window of the
 # app with that title (a dialog) and sends the keys there; Ui-FocusMain

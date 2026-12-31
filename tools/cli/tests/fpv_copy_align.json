@@ -1,0 +1,22 @@
+[
+  {"comment": "FPV copy and align: copy a block and put its top on another block's top."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [0, 0], "width": 20, "height": 12},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 6}, "operation": "new_body"}},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F3", "corner": [40, 0], "width": 20, "height": 12},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F3", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 6}, "operation": "new_body"}},
+  {"cmd": "add_feature", "def": {"type": "move", "bodies": ["F2.b0"], "copy": true,
+    "transform": {"type": "translate_xyz", "x": 0, "y": 0, "z": 0}}},
+  {"cmd": "add_feature", "def": {"type": "align", "bodies": ["F5.b0"],
+    "from": {"type": "plane", "plane": {"body": "F5.b0",
+      "face": "F5:inst1(F2:end(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}))"}},
+    "to": {"type": "plane", "plane": {"body": "F4.b0",
+      "face": "F4:end(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})"}},
+    "flip": false}},
+  {"expect": {"feature": "Align1", "status": "ok", "bodies": 3}}
+]

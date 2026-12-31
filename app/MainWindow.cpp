@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "MainWindow.hpp"
+#include "plus/TransformGizmo.hpp"
+#include "plus/UserCommands.hpp"
 #include "WindowManager.hpp"
 
 #include <algorithm>
@@ -1559,6 +1561,7 @@ MainWindow::MainWindow(bool demo, QWidget* parent, bool nativeUi)
   }
   hideUnavailableCloudCommands();
   createMenus();
+  fillUserCommandMenus(this);
   createRibbon();
   createPanels();
   setUpToolbarPanelHiding(); // View › Toolbar Panel (mitcad#2426, MainWindowToolbarPanel.cpp)
@@ -1981,6 +1984,9 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
   QMainWindow::resizeEvent(event);
   // Only after the first line (main.cpp logs it once the window shows), and
   // once the resizes in a row are done.
+  if (m_gizmo != nullptr) {
+    m_gizmo->followViewer();
+  }
   if (!m_nativeUi && m_loggedWindowSize.isValid() && size() != m_loggedWindowSize) {
     TestSync::singleShot(0, this, [this] {
       if (size() != m_loggedWindowSize) {
@@ -2208,6 +2214,9 @@ void MainWindow::registerCommands() {
   // Export Timeline as Script, the macro recorder and Run Script
   // (mitcad#2245, files/MainWindowScripts.cpp).
   registerScriptCommands();
+  // MitCad Plus commands, including the saved user commands, before the
+  // actions are made.
+  registerPlusCommands();
   // View › Toolbar Panel (mitcad#2426, MainWindowToolbarPanel.cpp).
   registerToolbarPanelCommands();
   // View › Panels › Timeline and Timeline in Separate Window (mitcad#3663,
@@ -2670,6 +2679,10 @@ bool checkLayoutCoverage(const CommandRegistry& registry) {
   }
   const QStringList placed = layout.placedCommands();
   for (const auto& def : registry.commands()) {
+    // User commands are registered from the user's file, not the layout.
+    if (def->id.startsWith(QLatin1String("user."))) {
+      continue;
+    }
     if (!placed.contains(def->id) && !layout.unplaced.contains(def->id)) {
       problem(QStringLiteral("%1 is neither placed nor listed as on no toolbar").arg(def->id));
     }
@@ -11138,6 +11151,7 @@ void MainWindow::setSelection(const Selection& items) {
                               .arg(sketchMs)
                               .arg(browserMs);
   }
+  refreshTransformGizmo();
 }
 
 void MainWindow::updateIdleView() {

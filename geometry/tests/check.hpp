@@ -169,5 +169,7 @@ void face_outline_tests();
 void taper_event_tests();
 // Press Pull on a face continued Straight or Along the walls (mitcad#1850).
 void press_pull_tests();
+// Cleanup of imported or split bodies (MitCad Plus).
+void cleanup_tests();
 
 } // namespace test

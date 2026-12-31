@@ -4077,6 +4077,34 @@ pub trait Kernel: Send + 'static {
     ) -> Result<bool, KernelError> {
         Err(KernelError::Unsupported("tangent chains"))
     }
+
+    // Cleanup of imported bodies (MitCad Plus).
+
+    /// Merges faces that lie on the same surface and drops the edges and
+    /// vertices that then bound nothing. Face names follow the merge.
+    fn unify_same_domain(
+        &self,
+        _body: &Self::Shape,
+    ) -> Result<Self::Shape, KernelError> {
+        Err(KernelError::Unsupported("delete redundant topology"))
+    }
+
+    /// Fillet faces of a body: cylinders, tori and spheres that meet their
+    /// neighbours along smooth edges, with radius and convexity.
+    fn fillet_faces(&self, _body: &Self::Shape) -> Result<Vec<FilletFace>, KernelError> {
+        Err(KernelError::Unsupported("fillet faces"))
+    }
+}
+
+/// A fillet face found by [`Kernel::fillet_faces`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct FilletFace {
+    pub face: FaceName,
+    /// Radius in millimetres: a cylinder's, a torus's minor radius, a
+    /// sphere's.
+    pub radius: f64,
+    /// True when the rounding is convex (material outside it).
+    pub convex: bool,
 }
 
 /// What holds one end of a curve on a face (mitcad#4145,

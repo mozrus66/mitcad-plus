@@ -130,6 +130,12 @@ if(BUILD_TESTING)
   foreach(script offset_split_face)
     add_test(NAME cli.${script} COMMAND mitcad-cli run "${scripts}/${script}.json")
   endforeach()
+  # MitCad Plus: merge co-surface faces, remove fillets by radius.
+  add_test(NAME cli.plus_cleanup COMMAND mitcad-cli run "${scripts}/plus_cleanup.json")
+  foreach(script fpv_mount fpv_face_edit fpv_symmetric fpv_dressup fpv_pad fpv_channel
+                 fpv_copy_align fpv_clearance fpv_fairing fpv_print)
+    add_test(NAME cli.${script} COMMAND mitcad-cli run "${scripts}/${script}.json")
+  endforeach()
 
   # The general sketch (S1): drawing tools, planes, frames and projections
   # extruded, with analytic volumes.
@@ -421,6 +427,11 @@ if(BUILD_TESTING)
     COMMAND mitcad-cli export-sketch "${exchange}/exchange.mitcad" Sketch1 "${exchange}/sketch.dxf" --r12)
   set_tests_properties(cli.export_sketch PROPERTIES FIXTURES_REQUIRED cli_exchange
     FIXTURES_SETUP cli_exported_files PASS_REGULAR_EXPRESSION "\"entities\":4")
+  # MitCad Plus: a sketch as SVG at true millimetre scale.
+  add_test(NAME cli.export_sketch_svg
+    COMMAND mitcad-cli export-sketch "${exchange}/exchange.mitcad" Sketch1 "${exchange}/sketch.svg")
+  set_tests_properties(cli.export_sketch_svg PROPERTIES FIXTURES_REQUIRED cli_exchange
+    FIXTURES_SETUP cli_exported_files PASS_REGULAR_EXPRESSION "\"format\":\"svg\"")
   # The three files read back: what --ascii, --refinement, --coordinates and
   # --r12 asked for (exported-files-test.cmake).
   add_test(NAME cli.exported_files

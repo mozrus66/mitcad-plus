@@ -1841,6 +1841,35 @@ light bulb in the browser to see the face without them. To make a hole
 or a recess of the region instead, extrude the sketch's profile as a
 cut, or use Press Pull on the region before deleting anything.
 
+### Transform Gizmo
+
+Select a body, a face or an edge and the **Transform Gizmo** shows move
+arrows, rotation rings and a scale handle. On a planar face the handles
+follow the face normal; **World Axes** turns them back to the model axes.
+Drag the centre to move the pivot, or use **Move Pivot** and click. **Transform
+Values…** types the distances, angles and scale. Each finished transform is
+a Move, Move Face or Scale feature on the timeline.
+
+### Knife
+
+**Sketch on Face** (Shift+S) makes the selected planar face the sketch
+plane and starts a line. Draw the cut, then **Knife** (K) finishes the
+sketch and splits the face, or the body when no face is selected. The
+split is a Split Face or Split Body feature.
+
+### Delete Redundant Topology
+
+**Delete Redundant Topology** merges faces of the selected body that lie
+on the same surface and drops the edges that then bound nothing. The shape
+stays. Use it after an import or a split that left extra faces.
+
+### Remove Fillets
+
+**Remove Fillets…** finds fillet faces and removes those whose radius
+matches the value you type (within 5 percent). Leave the radius at 0 to
+remove every fillet it finds. A fillet the body cannot heal is left, and
+the feature says so.
+
 ### Synchronous Modeling
 
 **Solid › Modify › Synchronous Modeling** has the commands that change a

@@ -206,6 +206,9 @@ constexpr int kSimVibrationPage = 31;
 constexpr int kMakeSawPage = 32;
 // Loudspeaker studies (mitcad#7998).
 constexpr int kSimLoudspeakerPage = 33;
+// MitCad Plus: FPV and print helpers, after SOLID in the bar.
+const QString kFpv = QStringLiteral("FPV");
+constexpr int kFpvPage = 34;
 // The tabs of a mode (a sketch, a drawing, the Render workspace): their
 // names in the accent colour.
 bool isModeTab(int page) {
@@ -304,6 +307,8 @@ const QString& tabName(int page) {
     return kSimDrop;
   case kSimVibrationPage:
     return kSimVibration;
+  case kFpvPage:
+    return kFpv;
   default:
     return kSolid;
   }
@@ -390,6 +395,9 @@ int modelPage(const QString& tab) {
   }
   if (tab == kSimVibration) {
     return kSimVibrationPage;
+  }
+  if (tab == kFpv) {
+    return kFpvPage;
   }
   return kSolidPage;
 }
@@ -2442,6 +2450,9 @@ namespace {
 [[maybe_unused]] const char* const kRibbonNames[] = {
     // Tabs.
     QT_TRANSLATE_NOOP("RibbonName", "Start"), QT_TRANSLATE_NOOP("RibbonName", "Solid"),
+    QT_TRANSLATE_NOOP("RibbonName", "FPV And Print"),
+    QT_TRANSLATE_NOOP("RibbonName", "Mounts"), QT_TRANSLATE_NOOP("RibbonName", "Frame"),
+    QT_TRANSLATE_NOOP("RibbonName", "Print Prep"),
     QT_TRANSLATE_NOOP("RibbonName", "Build"), QT_TRANSLATE_NOOP("RibbonName", "Make"),
     QT_TRANSLATE_NOOP("RibbonName", "Sketch"), QT_TRANSLATE_NOOP("RibbonName", "Drawing"),
     QT_TRANSLATE_NOOP("RibbonName", "Cut Sheet"), QT_TRANSLATE_NOOP("RibbonName", "Manage"),
@@ -2552,6 +2563,7 @@ const std::pair<const char*, const char*> kSubgroupCaptions[] = {
 // its first word (captions among kRibbonNames). The Aircraft tab's key is its
 // kind's older name (mitcad#7166).
 const std::pair<const char*, const char*> kTabCaptions[] = {
+    {"FPV", "FPV And Print"},
     {"MAKE_PRINT", "3D Print"},
     {"MAKE_LASER", "Laser"},
     {"MAKE_CNC", "CNC"},
@@ -2601,7 +2613,7 @@ bool hasRibbonCaption(const QString& tabOrGroup) {
   const QString key = captionKey(tabOrGroup);
   QStringList words = key.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
   for (QString& word : words) {
-    const bool acronym = word == QLatin1String("cnc");
+    const bool acronym = word == QLatin1String("cnc") || word == QLatin1String("fpv");
     word = word.at(0).isDigit() || acronym ? word.toUpper() : word.at(0).toUpper() + word.mid(1);
   }
   const QString titled = words.join(QLatin1Char(' '));
@@ -2620,7 +2632,7 @@ QString displayName(const QString& key) {
     // A word that starts with a digit is a term in capitals ("3D PRINT" is
     // "3D Print", mitcad#1049).
     // So is an acronym ("CNC" stays CNC, mitcad#1013).
-    const bool acronym = word == QLatin1String("cnc");
+    const bool acronym = word == QLatin1String("cnc") || word == QLatin1String("fpv");
     word = word.at(0).isDigit() || acronym ? word.toUpper() : word.at(0).toUpper() + word.mid(1);
   }
   // In the interface language (kRibbonNames); English, title-cased, when it
@@ -3138,6 +3150,8 @@ void Ribbon::createPages() {
   m_pages->addWidget(createPage(kMakeSaw));
   // And the Loudspeaker study's (mitcad#7998).
   m_pages->addWidget(createPage(kSimLoudspeaker));
+  // MitCad Plus: the FPV and print helpers.
+  m_pages->addWidget(createPage(kFpv));
 }
 
 void Ribbon::rebuild() {
@@ -3203,13 +3217,13 @@ void Ribbon::rebuild() {
 }
 
 QStringList Ribbon::modelTabOrder() const {
-  // START, SOLID, SURFACE, MESH (mitcad#5250) and SHEET PARTS
+  // START, SOLID, FPV, SURFACE, MESH (mitcad#5250) and SHEET PARTS
   // (mitcad#1975), ASSEMBLY (mitcad#2690), BUILD (mitcad#375), the
   // Simulate workspace's study types (mitcad#1335, mitcad#5712),
   // MAKE_PRINT, MAKE_LASER and MAKE_CNC (mitcad#1049, the owner
   // 18.11.2026) and MANAGE (mitcad#1975) in the layout's order; SKETCH
   // comes after them while sketching, a drawing's tab alone.
-  static const QStringList model = {kStart,      kSolid,         kSurface,          kMesh,        kSheetParts,
+  static const QStringList model = {kStart,      kSolid,         kFpv,             kSurface,          kMesh,        kSheetParts,
                                     kAssembly,   kBuild,         kSimStatic,        kSimModal,    kSimBuckling,
                                     kSimThermal, kSimThermalStress, kSimNonlinear,  kSimFatigue,
                                     kSimDrop,    kSimVibration,  kSimTopology,      kSimPrintStrength,
@@ -3287,6 +3301,7 @@ void Ribbon::addModelTabs() {
              : page == kSimAirflowPage ? tr("External Flow: a fluid flowing past the bodies, their drag and lift; not the flow in a pipe")
              : page == kSimLoudspeakerPage
                  ? tr("Loudspeaker: how a box with its drivers sounds, how its walls move, and its crossover")
+             : page == kFpvPage ? tr("FPV and print: mounts, face edits, channels, clearance and print preparation")
                  : tr("Solid modeling"));
     inserted.append(key);
   };
@@ -3304,7 +3319,7 @@ void Ribbon::addModelTabs() {
 
 QStringList Ribbon::hideableTabs() {
   return unfinished::withoutHiddenTabs({
-          kSolid,        kSurface,          kMesh,         kSheetParts,  kAssembly,  kBuild,
+          kSolid,        kFpv,             kSurface,          kMesh,         kSheetParts,  kAssembly,  kBuild,
           kSimStatic,    kSimModal,         kSimBuckling,  kSimThermal,  kSimThermalStress,
           kSimNonlinear, kSimFatigue,       kSimDrop,      kSimVibration, kSimTopology, kSimPrintStrength,
           kSimAerodynamics, kSimPropeller,  kSimPump,      kSimAirflow,  kSimLoudspeaker, kMakePrint, kMakeLaser, kMakeSaw,
@@ -6598,8 +6613,8 @@ QString Ribbon::workspaceOfTab(const QString& tab) {
       tab == kSimFatigue || tab == kSimDrop || tab == kSimVibration) {
     return kSimulateWorkspace;
   }
-  if (tab == kSolid || tab == kSurface || tab == kMesh || tab == kSheetParts || tab == kAssembly || tab == kBuild ||
-      tab == kManage) {
+  if (tab == kSolid || tab == kFpv || tab == kSurface || tab == kMesh || tab == kSheetParts || tab == kAssembly ||
+      tab == kBuild || tab == kManage) {
     return kDesignWorkspace;
   }
   return QString();

@@ -44,7 +44,7 @@ void showAboutDialog(QWidget* parent) {
       QStringLiteral("<p>%1</p>")
           .arg(QObject::tr("A parametric desktop CAD application with a history-based modeling workflow.")) +
       QStringLiteral("<p>%1</p>")
-          .arg(QObject::tr("Licensed under the MIT license. Copyright (c) 2026 MitCad contributors.")) +
+          .arg(QObject::tr("Licensed under the MIT license. Copyright (c) 2026 MitCad contributors. MitCad Plus is a fork of MitCad.")) +
       QStringLiteral("<p>%1</p><ul>").arg(QObject::tr("Built with:")) +
       QStringLiteral("<li>%1</li>")
           .arg(QObject::tr("Open CASCADE Technology %1 (LGPL-2.1 with the Open CASCADE exception)")

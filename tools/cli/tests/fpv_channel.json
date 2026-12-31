@@ -1,0 +1,16 @@
+[
+  {"comment": "FPV wire channel: a 3 mm pipe cut through a block."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [0, 0], "width": 40, "height": 16},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 8}, "operation": "new_body"}},
+  {"cmd": "add_feature", "def": {"type": "curve_through_points", "form": "straight",
+    "points": [{"at": {"point": [2, 8, 4]}}, {"at": {"point": [38, 8, 4]}}]}},
+  {"cmd": "add_feature", "def": {"type": "pipe", "path": {"feature": "F3"},
+    "section": "circular", "size": 3, "operation": "new_body"}},
+  {"cmd": "add_feature", "def": {"type": "combine", "target": "F2.b0", "tools": ["F4.b0"],
+    "operation": "cut", "keep_tools": false}},
+  {"expect": {"feature": "Combine1", "status": "ok", "bodies": 1}},
+  {"expect": {"body": "F2.b0", "volume": 4900, "tolerance": 0.05}}
+]

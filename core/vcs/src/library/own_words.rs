@@ -19,7 +19,7 @@ use unicode_normalization::UnicodeNormalization;
 const ENGLISH: &str = include_str!("../../../../app/translations/search_en.ts");
 
 /// Each language's words for them, by its code.
-const CATALOGUES: [(&str, &str); 30] = [
+const CATALOGUES: [(&str, &str); 31] = [
     (
         "bg",
         include_str!("../../../../app/translations/search_bg.ts"),
@@ -107,6 +107,10 @@ const CATALOGUES: [(&str, &str); 30] = [
     (
         "pt_PT",
         include_str!("../../../../app/translations/search_pt_PT.ts"),
+    ),
+    (
+        "ru",
+        include_str!("../../../../app/translations/search_ru.ts"),
     ),
     (
         "ro",

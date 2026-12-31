@@ -586,7 +586,9 @@ CommandDef MainWindow::imageReferenceCommand() {
     if (*open) {
       std::optional<ImageReferencePanel> panel;
       if (placed) {
-        panel.emplace();
+        // Clang with libstdc++ 14 rejects optional::emplace() for this
+        // nested panel; assignment default-constructs the same value.
+        panel = ImageReferencePanel{};
         panel->editing = editing(state);
         const QJsonObject image = state.object(QStringLiteral("image"));
         if (!panel->editing) {

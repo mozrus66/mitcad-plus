@@ -54,7 +54,7 @@ inline QString programName() {
 #ifdef MITCAD_3DXWARE_PREVIEW
   return storedApplicationName();
 #else
-  return QStringLiteral("MitCad");
+  return QStringLiteral("MitCad Plus");
 #endif
 }
 

@@ -410,6 +410,8 @@ macro_rules! link_places {
             | D::CoordinateSystem(_)
             | D::CurveThroughPoints(_)
             | D::DeleteFace(_)
+            | D::DeleteRedundant(_)
+            | D::RemoveFillets(_)
             | D::DerivedPart(_)
             | D::Dogbone(_)
             | D::Draft(_)

@@ -240,7 +240,9 @@ corrosion_add_cxxbridge(mitcad_kernel_bridge CRATE mitcad_ffi_kernel_sources FIL
   # Rebuild Surface: faces with fewer control points (mitcad#6976).
   kernel/rebuild_surface.rs
   # The 3D annotations of STEP AP242 files (mitcad#7236).
-  kernel/step_annotations.rs)
+  kernel/step_annotations.rs
+  # Cleanup of imported bodies (MitCad Plus).
+  kernel/cleanup.rs)
 set_target_properties(mitcad_kernel_bridge PROPERTIES
   EXCLUDE_FROM_ALL ON
   EXPORT_COMPILE_COMMANDS OFF)
@@ -617,6 +619,11 @@ target_sources(mitcad_bridge PRIVATE
 target_sources(mitcad_bridge PRIVATE
   cpp/bridge/step_annotations.cpp
   cpp/bridge/step_annotations.hpp)
+
+# Cleanup of imported bodies: merge co-surface faces, list fillets (MitCad Plus).
+target_sources(mitcad_bridge PRIVATE
+  cpp/bridge/cleanup.cpp
+  cpp/bridge/cleanup.hpp)
 if(WIN32)
   # The page files' setting in the registry (mitcad#7468, memory.cpp).
   target_link_libraries(mitcad_bridge PRIVATE advapi32)

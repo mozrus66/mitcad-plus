@@ -376,6 +376,8 @@ pub(super) fn links_of(def: &FeatureDef) -> Links {
         | D::Draft(_)
         | D::OffsetFace(_)
         | D::DeleteFace(_)
+        | D::DeleteRedundant(_)
+        | D::RemoveFillets(_)
         | D::ReplaceFace(_)
         | D::SplitFace(_)
         | D::Base(_)

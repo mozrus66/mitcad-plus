@@ -3143,6 +3143,9 @@ struct CommandDef {
   // made of another component): their bodies after the commands are drawn
   // as the preview too, beside the ones the commands make.
   std::function<QStringList(const CommandState&)> previewModelOccurrences;
+  // A model-command preview the model refused (MitCad Plus dress-up): true
+  // when the state was changed and the preview should be built again.
+  std::function<bool(CommandState&, const QString& refusal)> previewRefused;
   // With previewModelCommands: the `warnings` of the commands' answers
   // (in words) shown in the panel as a warning while the preview is shown,
   // and on the status line once OK applied them (mitcad#5983: the joints

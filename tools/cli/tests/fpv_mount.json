@@ -1,0 +1,22 @@
+[
+  {"comment": "FPV mount: four 16 mm holes and a center cutout on the top of a plate."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [0, 0], "width": 40, "height": 40},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 5}, "operation": "new_body"}},
+  {"cmd": "add_feature", "def": {"type": "hole",
+    "placement": {"type": "face", "body": "F2.b0",
+      "face": "F2:end(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})",
+      "points": [[12, 12, 5], [28, 12, 5], [12, 28, 5], [28, 28, 5]]},
+    "diameter": 3.2, "extent": {"type": "through_all"}}},
+  {"expect": {"feature": "Hole1", "status": "ok", "body": "F2.b0"}},
+  {"cmd": "sketch.create", "plane": {"body": "F2.b0", "face": "F2:end(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})"},
+    "origin": "face_center"},
+  {"cmd": "sketch.add_circle", "sketch": "F4", "center": [0, 0], "diameter": 8},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F4", "region": "r{c1}"}],
+    "extent": {"type": "through_all"}, "flip": true, "operation": "cut", "participants": ["F2.b0"]}},
+  {"expect": {"feature": "Extrude2", "status": "ok", "bodies": 1}},
+  {"expect": {"body": "F2.b0", "volume": 7600, "tolerance": 0.02}}
+]

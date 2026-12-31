@@ -45,10 +45,10 @@ export XDG_CACHE_HOME=$UI_CACHE
 # driver's step in progress (UI_STEP, MITCAD_TEST_STEP_FILE), both given to
 # that start alone (ui_start_app).
 export MITCAD_TEST_SLOW_LOG=$UI_CONFIG/ui-slow-steps.tsv
-# A design window's title: "<document> - MitCad <version>", or a trial
+# A design window's title: "<document> - MitCad Plus <version>", or a trial
 # version's "<document> - MitCad Trial — <channel>" (mitcad#5973); started
 # with --experimental, " Experimental" after it (mitcad#7998).
-UI_TITLE_PATTERN=' - MitCad ([^ ]+|Trial — [^ ]+)( Experimental)?$'
+UI_TITLE_PATTERN=' - MitCad( Plus)? ([^ ]+|Trial — [^ ]+)( Experimental)?$'
 UI_LAUNCHES=0
 UI_LEFT=""
 UI_STEP=""
@@ -2469,7 +2469,7 @@ ui_shown_windows() {
 ui_title_regex() { printf '^%s$' "$(printf '%s' "$1" | sed 's/[][\.*^$+?(){}|]/\\&/g')"; }
 
 # ui_window_title [window]: the main window's title (UI_WINDOW's) without
-# the version after "MitCad" (mitcad#1209): "block.mitcad* - MitCad".
+# the version after "MitCad Plus" (mitcad#1209): "block.mitcad* - MitCad".
 ui_window_title() {
   xdotool getwindowname "${1:-$UI_WINDOW}" 2> /dev/null | sed -E "s/$UI_TITLE_PATTERN/ - MitCad/"
 }

@@ -66,6 +66,9 @@ public:
   // The same with what triggered it (mitcad#7828): Key for its shortcut, from
   // Qt's shortcut map or by triggerByKey(), else Other.
   void createActions(QWidget* owner, const std::function<void(const QString&, CommandOrigin)>& trigger);
+  // A command added after createActions (a user command saved while the
+  // window is open) gets its action and shortcut.
+  void ensureAction(const QString& id);
   // Triggers an action as its key press does, for a shortcut that Qt's
   // shortcut map does not run (ShortcutSequenceWait).
   void triggerByKey(QAction* action);
@@ -259,6 +262,8 @@ private:
 
   std::vector<std::unique_ptr<CommandDef>> m_commands;
   QHash<QString, QAction*> m_actions;
+  QWidget* m_actionOwner = nullptr;
+  std::function<void(const QString&, CommandOrigin)> m_actionTrigger;
   const QAction* m_keyAction = nullptr; // the one its key triggers now (triggerByKey)
   QHash<QString, QString> m_aliases; // former id -> id
   QSet<QString> m_disabledShortcuts;

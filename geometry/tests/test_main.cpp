@@ -255,6 +255,8 @@ const Part kParts[] = {
     {"taper_events", test::taper_event_tests},
     // Press Pull on a face continued Straight or Along the walls (mitcad#1850).
     {"press_pull", test::press_pull_tests},
+    // Cleanup of imported or split bodies (MitCad Plus).
+    {"cleanup", test::cleanup_tests},
 };
 
 bool is_part(const std::string& name) {

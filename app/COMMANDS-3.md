@@ -3593,7 +3593,7 @@ Group](#reset-this-group-mitcad3291-github-1006)).
 Logged: `Ribbon tabs menu SOLID: Solid | Surface | Sheet Parts | Assembly | Build |
 Make | Manage | - | Customize Toolbar… | Reset Toolbar`, `Ribbon tabs menu
 shown: SOLID, SURFACE, ...`, `Ribbon tab SURFACE hidden` (`shown`),
-`Ribbon tabs: START, SOLID, MESH, SHEET PARTS, ASSEMBLY, BUILD, SIMULATE_STATIC, SIMULATE_MODAL, SIMULATE_BUCKLING, SIMULATE_THERMAL, SIMULATE_THERMAL_STRESS, SIMULATE_NONLINEAR, SIMULATE_TOPOLOGY, MAKE_PRINT, MAKE_LASER, MAKE_SAW, MAKE_CNC, MANAGE (shown
+`Ribbon tabs: START, SOLID, FPV, MESH, SHEET PARTS, ASSEMBLY, BUILD, SIMULATE_STATIC, SIMULATE_MODAL, SIMULATE_BUCKLING, SIMULATE_THERMAL, SIMULATE_THERMAL_STRESS, SIMULATE_NONLINEAR, SIMULATE_TOPOLOGY, MAKE_PRINT, MAKE_LASER, MAKE_SAW, MAKE_CNC, MANAGE (shown
 SOLID)`, `Ribbon tabs button at x,y`, `Ribbon tabs gap MAKE: last tab ends at x
 270, + starts at x 274` (the toolbar panel's +, right after the tabs in
 sight, or after the » of the folded ones), `Customize Toolbar dialog SOLID: 34
@@ -7687,7 +7687,7 @@ collapse as the toolbar panel's do).
   AppKit outline draws the same dot with the same tooltip (mitcad#1352,
   `BrowserPanel::PresentationRow::makeTip`).
 - **Log.** `Ribbon tab shown: MAKE_PRINT` when a tab is shown; `Ribbon tabs:
-  START, SOLID, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, SIMULATE_STATIC, SIMULATE_MODAL, SIMULATE_BUCKLING, SIMULATE_THERMAL, SIMULATE_THERMAL_STRESS, SIMULATE_NONLINEAR, SIMULATE_TOPOLOGY, MAKE_PRINT, MAKE_LASER, MAKE_SAW, MAKE_CNC, MANAGE (shown SOLID)` after a drawing closes; the groups'
+  START, SOLID, FPV, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD, SIMULATE_STATIC, SIMULATE_MODAL, SIMULATE_BUCKLING, SIMULATE_THERMAL, SIMULATE_THERMAL_STRESS, SIMULATE_NONLINEAR, SIMULATE_TOPOLOGY, MAKE_PRINT, MAKE_LASER, MAKE_SAW, MAKE_CNC, MANAGE (shown SOLID)` after a drawing closes; the groups'
   places `Ribbon MAKE_PRINT/ANNOTATE at x,y`, the buttons' `Ribbon button
   make.dimension at x,y` and the menus' `Ribbon menu MAKE_PRINT/ANNOTATE:
   Dimension | Note | … | - | Annotations…`; `Make card: Body2: material

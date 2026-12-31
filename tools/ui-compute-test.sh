@@ -312,7 +312,7 @@ ui_focus_dialog '^Computing$'
 ui_key Escape # not a step: it waits for the job
 ui_expect_log "Opening boss.mitcad cancelled" "the open at start-up was cancelled"
 for _ in $(seq 1 50); do
-  UI_WINDOW=$(xdotool search --onlyvisible --name ' - MitCad [^ ]+$' 2> /dev/null | head -1)
+  UI_WINDOW=$(xdotool search --onlyvisible --name ' - MitCad( Plus)? [^ ]+$' 2> /dev/null | head -1)
   [ -n "$UI_WINDOW" ] && break
   sleep 0.2
 done

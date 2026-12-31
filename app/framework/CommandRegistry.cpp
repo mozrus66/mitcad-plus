@@ -245,8 +245,36 @@ bool CommandRegistry::eventFilter(QObject* watched, QEvent* event) {
   return QObject::eventFilter(watched, event);
 }
 
+void CommandRegistry::ensureAction(const QString& id) {
+  if (m_actionOwner == nullptr || m_actions.contains(id)) {
+    return;
+  }
+  const CommandDef* def = find(id);
+  if (def == nullptr) {
+    return;
+  }
+  const QIcon icon = themeIcon(def->icon);
+  auto* action = new QAction(icon, def->name, m_actionOwner);
+  action->setObjectName(QStringLiteral("command_") + def->id);
+  const QString commandId = def->id;
+  connect(action, &QAction::triggered, m_actionOwner, [this, commandId, action] {
+    const bool byKey = std::exchange(m_keyAction, nullptr) == action;
+    if (m_actionTrigger) {
+      m_actionTrigger(commandId, byKey ? CommandOrigin::Key : CommandOrigin::Other);
+    }
+  });
+  action->installEventFilter(this);
+  action->setShortcutContext(Qt::WindowShortcut);
+  m_actionOwner->addAction(action);
+  m_actions.insert(def->id, action);
+  followShortcuts(ShortcutsFrom::Settings);
+  refreshShortcuts();
+}
+
 void CommandRegistry::createActions(QWidget* owner,
                                     const std::function<void(const QString&, CommandOrigin)>& trigger) {
+  m_actionOwner = owner;
+  m_actionTrigger = trigger;
   for (const auto& def : m_commands) {
     const QIcon icon = themeIcon(def->icon);
     if (icon.isNull()) {

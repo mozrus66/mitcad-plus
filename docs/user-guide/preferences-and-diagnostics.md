@@ -458,7 +458,7 @@ or a language MitCad has, listed by its own name. **Deutsch** is German,
 **Tiếng Việt** is Vietnamese,
 **Suomi** is Finnish, **Español** is Spanish,
 **Português (Brasil)** is Brazilian Portuguese, **日本語** is Japanese,
-**Українська** is Ukrainian and
+**Українська** is Ukrainian, **Русский** is Russian and
 **简体中文** is Simplified Chinese. Automatic uses the system's first language if MitCad has it and
 otherwise uses English. Automatic selects the European and Brazilian
 Portuguese catalogs from their respective system locales.
@@ -478,7 +478,7 @@ Use `--language en`, `--language bg`, `--language cs`, `--language da`, `--langu
 `--language el`, `--language es`, `--language et`, `--language fi`, `--language fr`,
 `--language ga`, `--language hr`, `--language hu`, `--language it`, `--language ja`,
 `--language ko`, `--language lt`, `--language lv`, `--language mt`, `--language nl`,
-`--language pl`, `--language pt_BR`, `--language sk`, `--language sl`, `--language sv`, `--language tr`
+`--language pl`, `--language pt_BR`, `--language ru`, `--language sk`, `--language sl`, `--language sv`, `--language tr`
 or `--language vi` to select a language for one run.
 
 ### Cache of computed results

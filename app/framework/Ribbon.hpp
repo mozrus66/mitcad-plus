@@ -109,7 +109,7 @@ public:
   // its Sketch Mode (`sketchMode`, mitcad#5926) shows the SKETCH MODE tab
   // in its place. Logs "Ribbon tabs: DRAWING, DRAFTING (shown DRAWING)",
   // "Ribbon tabs: DRAFTING (shown DRAFTING)", "Ribbon tabs: SKETCH MODE
-  // (shown SKETCH MODE)", "Ribbon tabs: START, SOLID, SURFACE, MESH, SHEET
+  // (shown SKETCH MODE)", "Ribbon tabs: START, SOLID, FPV, SURFACE, MESH, SHEET
   // PARTS, ASSEMBLY, BUILD, MAKE_PRINT, MAKE_LASER, MAKE_SAW, MAKE_CNC, MANAGE (shown
   // BUILD)".
   void setDrawingMode(bool open, bool cutSheet = false, bool modelSpace = false, bool sketchMode = false);
@@ -325,7 +325,7 @@ public:
   QRect panelCutout() const { return m_panelCutout; }
 
   // The workspaces of the toolbar panel (setPanel, mitcad#1990): DESIGN
-  // (SOLID, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD and MANAGE), SIMULATE
+  // (SOLID, FPV, SURFACE, MESH, SHEET PARTS, ASSEMBLY, BUILD and MANAGE), SIMULATE
   // (a tab per study type: SIMULATE_STATIC, SIMULATE_MODAL,
   // SIMULATE_BUCKLING, SIMULATE_THERMAL, SIMULATE_THERMAL_STRESS,
   // SIMULATE_NONLINEAR, SIMULATE_FATIGUE, SIMULATE_DROP, SIMULATE_VIBRATION, SIMULATE_TOPOLOGY and

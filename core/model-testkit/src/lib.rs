@@ -28,7 +28,7 @@ use mitcad_model_base::kernel::{
 };
 use mitcad_model_base::kernel::{
     BooleanOp, BooleanOutput, BooleanPiece, BoundingBox, Chamfer, ChamferCorner, ExtrudeSpec,
-    Kernel, KernelError, MassProperties,
+    FilletFace, Kernel, KernelError, MassProperties,
 };
 use mitcad_model_base::kernel::{DraftSpec, FilletSet, FilletSize, ShellSpec, ToolInput};
 use mitcad_model_base::kernel::{FacePoints, FontGlyphs, FontRequest, Glyph};
@@ -13452,6 +13452,28 @@ impl Kernel for MockKernel {
             }
         }
         Ok(moved)
+    }
+
+    // Cleanup of imported bodies (MitCad Plus). The mock leaves the shape
+    // as it is and lists every face as a fillet of radius 1, so the
+    // features' wiring and filters can be tested without OCCT.
+    fn unify_same_domain(&self, body: &MockShape) -> Result<MockShape, KernelError> {
+        self.call("unify_same_domain")?;
+        Ok(body.clone())
+    }
+
+    fn fillet_faces(&self, body: &MockShape) -> Result<Vec<FilletFace>, KernelError> {
+        self.call("fillet_faces")?;
+        Ok(body
+            .faces
+            .iter()
+            .cloned()
+            .map(|face| FilletFace {
+                face,
+                radius: 1.0,
+                convex: true,
+            })
+            .collect())
     }
 }
 

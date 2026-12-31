@@ -1,0 +1,23 @@
+[
+  {"comment": "FPV fairing: a surface loft between two faces, thickened to 1.6 mm."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [0, 0], "width": 20, "height": 12},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 4}, "operation": "new_body"}},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F3", "corner": [0, 0], "width": 20, "height": 12},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F3", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 4}, "operation": "new_body",
+    "start": {"type": "offset", "offset": 16}}},
+  {"cmd": "add_feature", "def": {"type": "loft", "surface": true, "operation": "new_body",
+    "sections": [
+      {"type": "face", "body": "F2.b0", "face": "F2:end(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})"},
+      {"type": "face", "body": "F4.b0", "face": "F4:start(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})"}],
+    "start_condition": {"type": "tangent", "weight": 1},
+    "end_condition": {"type": "tangent", "weight": 1}}},
+  {"expect": {"feature": "Loft1", "status": "ok"}},
+  {"cmd": "add_feature", "def": {"type": "thicken", "bodies": ["F5.b0"], "thickness": 1.6, "operation": "new_body"}},
+  {"expect": {"feature": "Thicken1", "status": "ok"}}
+]

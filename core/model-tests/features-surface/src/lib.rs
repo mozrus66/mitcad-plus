@@ -72,3 +72,5 @@ mod boundary_normal_plane_6981_tests;
 mod rebuild_surface_6976_tests;
 // Living Hinge: staggered slits cut through a flat plate (mitcad#7214).
 mod living_hinge_tests;
+// Delete redundant topology and remove fillets (MitCad Plus).
+mod plus_cleanup_tests;

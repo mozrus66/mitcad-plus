@@ -1944,6 +1944,29 @@ query and its feature end), the UI test
 `tools/ui-scripts/press-pull-continued.mitcad-ui` on Linux
 (`tools/ui-press-pull-continued-test.sh`).
 
+### delete_redundant
+
+```json
+{"type": "delete_redundant", "body": "F2.b0"}
+```
+
+Merges faces of one body that lie on the same surface and drops the edges
+and vertices that then bound nothing (`Kernel::unify_same_domain`). The
+shape stays. Faces that were joined keep the names of the faces they came
+from. MitCad Plus.
+
+### remove_fillets
+
+```json
+{"type": "remove_fillets", "body": "F2.b0", "radius_min": 2, "radius_max": 4, "convexity": "convex"}
+```
+
+Finds fillet faces (cylinders, tori and spheres that meet their neighbours
+smoothly) and deletes those whose radius and convexity match
+(`any`, `convex` or `concave`). A bound left out is open. When no fillet
+matches, the feature fails with `no fillets match the radius and convexity`.
+MitCad Plus.
+
 ### delete_face
 
 ```json

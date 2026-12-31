@@ -39,3 +39,4 @@ da 0
 et 0
 tr 0
 vi 0
+ru 0

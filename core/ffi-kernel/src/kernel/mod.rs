@@ -173,6 +173,8 @@ pub mod flatten;
 pub mod exact_body;
 // Rebuild Surface: faces with fewer control points (mitcad#6976).
 pub mod rebuild_surface;
+// Cleanup of imported bodies: merge co-surface faces, list fillets (MitCad Plus).
+pub mod cleanup;
 // The 3D annotations of STEP AP242 files (mitcad#7236).
 pub mod step_annotations;
 
@@ -5099,6 +5101,19 @@ impl Kernel for OcctKernel {
         edges: &[EdgeName],
     ) -> Result<bool, KernelError> {
         tangent_chain::ffi::one_fillet_contour(occt(shape)?, &names(edges)).map_err(failed)
+    }
+
+    // Cleanup of imported bodies (MitCad Plus; cleanup.rs).
+
+    fn unify_same_domain(&self, body: &Self::Shape) -> Result<Self::Shape, KernelError> {
+        cleanup::unify_same_domain(body)
+    }
+
+    fn fillet_faces(
+        &self,
+        body: &Self::Shape,
+    ) -> Result<Vec<mitcad_model::kernel::FilletFace>, KernelError> {
+        cleanup::fillet_faces(body)
     }
 }
 

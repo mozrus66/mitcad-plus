@@ -6019,7 +6019,18 @@ void CommandSession::runPreview(bool timed) {
     if (!m_def.acceptPreview && runsModelCommands() && m_def.previewModelCommands && !m_host.asynchronousCommands()) {
       // The model commands applied and taken back, what they make drawn
       // (mitcad#4606); a refusal in words, OK disabled.
-      const QString refused = showModelCommandPreview(built);
+      QString refused = showModelCommandPreview(built);
+      for (int attempt = 0; !refused.isEmpty() && m_def.previewRefused && attempt < 40; ++attempt) {
+        if (!m_def.previewRefused(m_state, refused)) {
+          break;
+        }
+        built = m_def.build(m_state, m_host);
+        if (!built.error.isEmpty()) {
+          refused = built.error;
+          break;
+        }
+        refused = showModelCommandPreview(built);
+      }
       if (!refused.isEmpty()) {
         m_commitRequested = false;
         m_shownKey.clear();

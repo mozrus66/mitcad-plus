@@ -1,0 +1,19 @@
+[
+  {"comment": "FPV fit clearance: offset the touching face of the upper block by the PLA clearance."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [0, 0], "width": 20, "height": 20},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 8}, "operation": "new_body"}},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F3", "corner": [0, 0], "width": 20, "height": 20},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F3", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 8}, "operation": "new_body",
+    "start": {"type": "offset", "offset": 8}}},
+  {"cmd": "add_feature", "def": {"type": "offset_face", "body": "F4.b0",
+    "faces": ["F4:start(r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]})"], "distance": -0.15}},
+  {"expect": {"feature": "OffsetFace1", "status": "ok", "bodies": 2}},
+  {"expect": {"query": {"query": "interference", "bodies": ["F2.b0", "F4.b0"]},
+    "result": {"pairs": []}}}
+]

@@ -1,0 +1,14 @@
+[
+  {"comment": "FPV symmetric frame: keep the +X half, mirror and join."},
+  {"cmd": "sketch.create"},
+  {"cmd": "sketch.add_rectangle", "sketch": "F1", "corner": [-20, -10], "width": 40, "height": 20},
+  {"cmd": "add_feature", "def": {"type": "extrude",
+    "profiles": [{"sketch": "F1", "region": "r{c1[c4,c2],c2[c1,c3],c3[c2,c4],c4[c3,c1]}"}],
+    "extent": {"type": "distance", "distance": 8}, "operation": "new_body"}},
+  {"cmd": "add_feature", "def": {"type": "split_body", "bodies": ["F2.b0"], "tool": "yz",
+    "keep": [{"side": "front"}]}},
+  {"expect": {"feature": "SplitBody1", "status": "ok", "bodies": 1}},
+  {"cmd": "add_feature", "def": {"type": "mirror",
+    "objects": {"type": "bodies", "bodies": ["F2.b0"]}, "plane": "yz", "combine": true}},
+  {"expect": {"feature": "Mirror1", "status": "ok", "bodies": 1, "body": "F2.b0", "volume": 6400}}
+]
