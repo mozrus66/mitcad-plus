@@ -2,8 +2,14 @@
 # Windows x64 release build of MitCad Plus.
 # Follows docs/development.md (Windows) and CMakePresets.json windows-release:
 # MSVC, Ninja, pinned Qt 6.12.0, vcpkg manifest, Cycles/OIDN render worker.
-# GPU Cycles devices are left out (CPU only) so the job fits GitHub's time
-# and disk limits. The browser component (CEF) is left out of this package.
+# GPU Cycles devices are left out (CPU only). The browser component (CEF) is
+# left out of this package.
+#
+# Heavy work is split so each piece has its own 6-hour job and saves its
+# own cache:
+#   libs    Qt, Rust, vcpkg, and the manifest libraries (OCCT, Embree, ...)
+#   render  Cycles and Open Image Denoise, CPU device
+#   build   MitCad Plus, portable zip, NSIS installer, smoke test, release
 name: Windows x64 release
 
 on:
@@ -33,7 +39,7 @@ env:
   AqtSpec: "aqtinstall @ git+https://github.com/miurahr/aqtinstall@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
 
 jobs:
-  deps:
+  libs:
     runs-on: windows-latest
     timeout-minutes: 350
     steps:
@@ -47,34 +53,29 @@ jobs:
             'C:\Android',
             'C:\hostedtoolcache\windows\CodeQL',
             'C:\Program Files\dotnet',
-            'C:\Program Files (x86)\Microsoft SDKs\NuGetPackages',
-            'C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\IDE\Extensions',
-            'C:\Program Files (x86)\Windows Kits\10\Debuggers',
             'C:\Program Files\LLVM',
             'C:\msys64',
-            'C:\SeleniumWebDrivers',
-            'C:\ProgramData\chocolatey\lib\android-sdk'
+            'C:\SeleniumWebDrivers'
           ) | ForEach-Object {
             if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
           }
           Get-PSDrive C | Select-Object Used,Free
 
-      - name: Cache toolchain and libraries
-        uses: actions/cache@v4
+      - name: Restore toolchain cache
+        id: cache-libs
+        uses: actions/cache/restore@v4
         with:
           path: |
             C:\dev\vcpkg
             C:\dev\vcpkg-cache
             C:\dev\Qt
             C:\dev\tools\aqt
-            C:\dev\mitcad-render-deps
-            C:\dev\ccache
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-deps-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
           restore-keys: |
-            win-deps-
+            win-libs-
 
       - name: Install host tools
         shell: pwsh
@@ -82,12 +83,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force C:\dev, C:\dev\vcpkg-cache, C:\dev\tools | Out-Null
           if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'cmake is missing on the runner' }
-          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
-            choco install ninja -y --no-progress
-          }
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-            choco install nsis -y --no-progress
-          }
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress }
           $nsis = 'C:\Program Files (x86)\NSIS'
           if (Test-Path "$nsis\makensis.exe") {
             $env:PATH = "$nsis;$env:PATH"
@@ -95,7 +92,8 @@ jobs:
           }
           cmake --version
           ninja --version
-          if (Get-Command makensis -ErrorAction SilentlyContinue) { makensis /VERSION } else { throw 'NSIS (makensis) is missing' }
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { throw 'NSIS (makensis) is missing' }
+          makensis /VERSION
 
       - name: Rust toolchain
         shell: pwsh
@@ -105,7 +103,6 @@ jobs:
           rustup toolchain install $channel --profile minimal --component clippy,rustfmt --no-self-update
           rustup default $channel
           rustc --version
-          cargo --version
 
       - name: vcpkg
         shell: pwsh
@@ -149,21 +146,88 @@ jobs:
             if (-not (Test-Path (Join-Path $qtDir $file))) { throw "Qt is missing $file" }
           }
 
+      - name: Build vcpkg manifest libraries
+        shell: cmd
+        run: tools\dev-env\msvc.cmd C:\dev\vcpkg\vcpkg.exe install --triplet x64-windows --x-manifest-root=%GITHUB_WORKSPACE% --clean-after-build
+
+      - name: Save toolchain and vcpkg cache
+        if: always() && steps.cache-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            C:\dev\vcpkg
+            C:\dev\vcpkg-cache
+            C:\dev\Qt
+            C:\dev\tools\aqt
+            ~\.cargo\registry
+            ~\.cargo\git
+            ~\.rustup
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+
+  render:
+    needs: libs
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          @('C:\Android','C:\hostedtoolcache\windows\CodeQL','C:\Program Files\dotnet','C:\Program Files\LLVM','C:\msys64','C:\SeleniumWebDrivers') | ForEach-Object {
+            if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
+          }
+
+      - name: Restore toolchain and vcpkg cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            C:\dev\vcpkg
+            C:\dev\vcpkg-cache
+            C:\dev\Qt
+            C:\dev\tools\aqt
+            ~\.cargo\registry
+            ~\.cargo\git
+            ~\.rustup
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          fail-on-cache-miss: true
+
+      - name: Restore render cache
+        id: cache-render
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            C:\dev\mitcad-render-deps\install
+            C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\vcpkg-cache
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          restore-keys: |
+            win-render-
+
+      - name: Host tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+          if (-not (Test-Path C:\dev\vcpkg\vcpkg.exe)) { & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics }
+
       - name: Render worker libraries (Cycles + OIDN, CPU)
         shell: cmd
         run: tools\dev-env\msvc.cmd powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-env\build-cycles.ps1 -Prefix C:\dev\mitcad-render-deps -VcpkgRoot C:\dev\vcpkg
 
-      - name: Prefetch vcpkg manifest libraries
-        shell: cmd
-        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps
-
-      - name: Disk after deps
-        if: always()
-        shell: pwsh
-        run: Get-PSDrive C | Select-Object Used,Free
+      - name: Save render cache
+        if: always() && steps.cache-render.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            C:\dev\mitcad-render-deps\install
+            C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\vcpkg-cache
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
 
   build:
-    needs: deps
+    needs: [libs, render]
     runs-on: windows-latest
     timeout-minutes: 350
     permissions:
@@ -175,34 +239,32 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          @(
-            'C:\Android',
-            'C:\hostedtoolcache\windows\CodeQL',
-            'C:\Program Files\dotnet',
-            'C:\Program Files\LLVM',
-            'C:\msys64',
-            'C:\SeleniumWebDrivers'
-          ) | ForEach-Object {
+          @('C:\Android','C:\hostedtoolcache\windows\CodeQL','C:\Program Files\dotnet','C:\Program Files\LLVM','C:\msys64','C:\SeleniumWebDrivers') | ForEach-Object {
             if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
           }
-          Get-PSDrive C | Select-Object Used,Free
 
-      - name: Restore toolchain and libraries
-        uses: actions/cache@v4
+      - name: Restore toolchain and vcpkg cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             C:\dev\vcpkg
             C:\dev\vcpkg-cache
             C:\dev\Qt
             C:\dev\tools\aqt
-            C:\dev\mitcad-render-deps
-            C:\dev\ccache
             ~\.cargo\registry
             ~\.cargo\git
             ~\.rustup
-          key: win-deps-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
-          restore-keys: |
-            win-deps-
+          key: win-libs-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'third_party/vcpkg-ports/**') }}
+          fail-on-cache-miss: true
+
+      - name: Restore render cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            C:\dev\mitcad-render-deps\install
+            C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\vcpkg-cache
+          key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
           fail-on-cache-miss: true
 
       - name: Host tools
@@ -220,9 +282,7 @@ jobs:
           $channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel *= *"(.*)"').Matches[0].Groups[1].Value
           rustup toolchain install $channel --profile minimal --component clippy,rustfmt --no-self-update
           rustup default $channel
-          if (-not (Test-Path C:\dev\vcpkg\vcpkg.exe)) {
-            & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
-          }
+          if (-not (Test-Path C:\dev\vcpkg\vcpkg.exe)) { & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics }
           if (-not (Test-Path "$env:QT_ROOT_DIR\bin\windeployqt.exe")) { throw 'Qt cache is incomplete' }
           if (-not (Test-Path C:\dev\mitcad-render-deps\install\cycles\mitcad-cycles.cmake)) { throw 'Render libraries cache is incomplete' }
 
