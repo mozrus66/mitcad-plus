@@ -181,19 +181,16 @@ install(FILES "${mitcad_render_install}/oidn/share/doc/OpenImageDenoise/LICENSE.
 
 # --- CPack ---------------------------------------------------------------
 
-# The names people read say MitCad (mitcad#822). The install folder, and with
-# it the uninstall entry's key (CPACK_PACKAGE_INSTALL_REGISTRY_KEY), keeps
-# "Mitcad", which the updater and the uninstaller look for; the vendor's key
-# Software\<vendor> is the same key in either spelling (the registry ignores
-# case).
-set(CPACK_PACKAGE_NAME "MitCad")
-set(CPACK_PACKAGE_VENDOR "MitCad developers")
+# MitCad Plus installs beside stock MitCad: its own folder, uninstall key
+# and package names, so the two products do not overwrite each other.
+set(CPACK_PACKAGE_NAME "MitCad Plus")
+set(CPACK_PACKAGE_VENDOR "MitCad Plus")
 set(CPACK_PACKAGE_CONTACT "MitCad developers <devs@mitcad.org>")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "MitCad Plus ${PROJECT_VERSION}")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-set(mitcad_package_name "mitcad-${MITCAD_VERSION_TEXT}-windows-x64")
+set(mitcad_package_name "mitcad-plus-${MITCAD_VERSION_TEXT}-windows-x64")
 set(CPACK_PACKAGE_FILE_NAME "${mitcad_package_name}")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "Mitcad")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "MitCad Plus")
 set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_SOURCE_DIR}/LICENSE")
 set(CPACK_GENERATOR "NSIS;ZIP")
 set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
@@ -207,10 +204,10 @@ set(CPACK_STRIP_FILES OFF)
 # the .mitcad file type and an uninstall of an earlier version in the same
 # scope before the new one is put in.
 set(CPACK_MODULE_PATH "${PROJECT_SOURCE_DIR}/packaging/windows" ${CMAKE_MODULE_PATH})
-set(CPACK_NSIS_DISPLAY_NAME "MitCad ${MITCAD_VERSION_TEXT}")
-set(CPACK_NSIS_PACKAGE_NAME "MitCad")
+set(CPACK_NSIS_DISPLAY_NAME "MitCad Plus ${MITCAD_VERSION_TEXT}")
+set(CPACK_NSIS_PACKAGE_NAME "MitCad Plus")
 set(CPACK_NSIS_INSTALLED_ICON_NAME "bin\\\\mitcad.exe")
-set(CPACK_PACKAGE_EXECUTABLES "mitcad" "MitCad")
+set(CPACK_PACKAGE_EXECUTABLES "mitcad" "MitCad Plus")
 # NSIS wants backslashes; CPackConfig.cmake is parsed again, so they are doubled.
 string(REPLACE "/" "\\\\" mitcad_nsis_filetype "${PROJECT_SOURCE_DIR}/packaging/windows/filetype.nsh")
 string(REPLACE "/" "\\\\" mitcad_nsis_icon "${PROJECT_SOURCE_DIR}/app/branding/mitcad.ico")

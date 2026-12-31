@@ -1,0 +1,293 @@
+# SPDX-License-Identifier: MIT
+# Windows x64 release build of MitCad Plus.
+# Follows docs/development.md (Windows) and CMakePresets.json windows-release:
+# MSVC, Ninja, pinned Qt 6.12.0, vcpkg manifest, Cycles/OIDN render worker.
+# GPU Cycles devices are left out (CPU only) so the job fits GitHub's time
+# and disk limits. The browser component (CEF) is left out of this package.
+name: Windows x64 release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MITCAD_ROOT: C:\dev
+  VCPKG_ROOT: C:\dev\vcpkg
+  QT_ROOT_DIR: C:\dev\Qt\6.12.0\msvc2022_64
+  MITCAD_RENDER_DEPS: C:\dev\mitcad-render-deps
+  VCPKG_DEFAULT_BINARY_CACHE: C:\dev\vcpkg-cache
+  VCPKG_FORCE_SYSTEM_BINARIES: "1"
+  MITCAD_RENDER_JOBS: "4"
+  MITCAD_RENDER_CUDA: "0"
+  MITCAD_BROWSER_COMPONENT: "OFF"
+  QtVersion: "6.12.0"
+  VcpkgCommit: "3aea538b2bb21a586502c67b00eb474fdd2e3098"
+  AqtSpec: "aqtinstall @ git+https://github.com/miurahr/aqtinstall@076e1659807d0b362a3ed684d54c2e9c775eb9c7"
+
+jobs:
+  deps:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          @(
+            'C:\Android',
+            'C:\hostedtoolcache\windows\CodeQL',
+            'C:\Program Files\dotnet',
+            'C:\Program Files (x86)\Microsoft SDKs\NuGetPackages',
+            'C:\Program Files\Microsoft Visual Studio\2022\Enterprise\Common7\IDE\Extensions',
+            'C:\Program Files (x86)\Windows Kits\10\Debuggers',
+            'C:\Program Files\LLVM',
+            'C:\msys64',
+            'C:\SeleniumWebDrivers',
+            'C:\ProgramData\chocolatey\lib\android-sdk'
+          ) | ForEach-Object {
+            if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
+          }
+          Get-PSDrive C | Select-Object Used,Free
+
+      - name: Cache toolchain and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\dev\vcpkg
+            C:\dev\vcpkg-cache
+            C:\dev\Qt
+            C:\dev\tools\aqt
+            C:\dev\mitcad-render-deps
+            C:\dev\ccache
+            ~\.cargo\registry
+            ~\.cargo\git
+            ~\.rustup
+          key: win-deps-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          restore-keys: |
+            win-deps-
+
+      - name: Install host tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force C:\dev, C:\dev\vcpkg-cache, C:\dev\tools | Out-Null
+          if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'cmake is missing on the runner' }
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+            choco install ninja -y --no-progress
+          }
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
+          cmake --version
+          ninja --version
+          if (Get-Command makensis -ErrorAction SilentlyContinue) { makensis /VERSION } else { throw 'NSIS (makensis) is missing' }
+
+      - name: Rust toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel *= *"(.*)"').Matches[0].Groups[1].Value
+          rustup toolchain install $channel --profile minimal --component clippy,rustfmt --no-self-update
+          rustup default $channel
+          rustc --version
+          cargo --version
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path C:\dev\vcpkg\.git)) {
+            git clone --quiet https://github.com/microsoft/vcpkg C:\dev\vcpkg
+          }
+          git -C C:\dev\vcpkg fetch --quiet origin
+          git -C C:\dev\vcpkg checkout --quiet $env:VcpkgCommit
+          & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg bootstrap failed ($LASTEXITCODE)" }
+
+      - name: Qt 6.12
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qtDir = $env:QT_ROOT_DIR
+          $aqt = 'C:\dev\tools\aqt'
+          if (-not (Test-Path $qtDir)) {
+            py -3 -m venv $aqt
+            & "$aqt\Scripts\pip.exe" install --quiet $env:AqtSpec
+            Push-Location $env:TEMP
+            try {
+              & "$aqt\Scripts\aqt.exe" install-qt windows desktop $env:QtVersion win64_msvc2022_64 -O C:\dev\Qt
+              if ($LASTEXITCODE -ne 0) { throw "aqt install-qt failed ($LASTEXITCODE)" }
+            } finally { Pop-Location }
+          }
+          if (-not (Test-Path "$qtDir\lib\cmake\Qt6Pdf") -or -not (Test-Path "$qtDir\plugins\imageformats\qwebp.dll")) {
+            if (-not (Test-Path "$aqt\Scripts\aqt.exe")) {
+              py -3 -m venv $aqt
+              & "$aqt\Scripts\pip.exe" install --quiet $env:AqtSpec
+            }
+            Push-Location $env:TEMP
+            try {
+              & "$aqt\Scripts\aqt.exe" install-qt windows desktop $env:QtVersion win64_msvc2022_64 -m qtimageformats qtpdf --noarchives -O C:\dev\Qt
+              if ($LASTEXITCODE -ne 0) { throw "aqt modules failed ($LASTEXITCODE)" }
+            } finally { Pop-Location }
+          }
+          foreach ($file in 'bin\lrelease.exe', 'bin\windeployqt.exe', 'bin\lupdate.exe') {
+            if (-not (Test-Path (Join-Path $qtDir $file))) { throw "Qt is missing $file" }
+          }
+
+      - name: Render worker libraries (Cycles + OIDN, CPU)
+        shell: cmd
+        run: tools\dev-env\msvc.cmd powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-env\build-cycles.ps1 -Prefix C:\dev\mitcad-render-deps -VcpkgRoot C:\dev\vcpkg
+
+      - name: Prefetch vcpkg manifest libraries
+        shell: cmd
+        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps
+
+      - name: Disk after deps
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive C | Select-Object Used,Free
+
+  build:
+    needs: deps
+    runs-on: windows-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          @(
+            'C:\Android',
+            'C:\hostedtoolcache\windows\CodeQL',
+            'C:\Program Files\dotnet',
+            'C:\Program Files\LLVM',
+            'C:\msys64',
+            'C:\SeleniumWebDrivers'
+          ) | ForEach-Object {
+            if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
+          }
+          Get-PSDrive C | Select-Object Used,Free
+
+      - name: Restore toolchain and libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\dev\vcpkg
+            C:\dev\vcpkg-cache
+            C:\dev\Qt
+            C:\dev\tools\aqt
+            C:\dev\mitcad-render-deps
+            C:\dev\ccache
+            ~\.cargo\registry
+            ~\.cargo\git
+            ~\.rustup
+          key: win-deps-${{ hashFiles('vcpkg.json', 'rust-toolchain.toml', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**') }}
+          restore-keys: |
+            win-deps-
+          fail-on-cache-miss: true
+
+      - name: Host tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress }
+          $channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel *= *"(.*)"').Matches[0].Groups[1].Value
+          rustup toolchain install $channel --profile minimal --component clippy,rustfmt --no-self-update
+          rustup default $channel
+          if (-not (Test-Path C:\dev\vcpkg\vcpkg.exe)) {
+            & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          }
+          if (-not (Test-Path "$env:QT_ROOT_DIR\bin\windeployqt.exe")) { throw 'Qt cache is incomplete' }
+          if (-not (Test-Path C:\dev\mitcad-render-deps\install\cycles\mitcad-cycles.cmake)) { throw 'Render libraries cache is incomplete' }
+
+      - name: Configure
+        shell: cmd
+        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps
+
+      - name: Build
+        shell: cmd
+        run: tools\dev-env\msvc.cmd cmake --build --preset windows-release --parallel 4
+
+      - name: Package zip and NSIS installer
+        shell: cmd
+        run: tools\dev-env\msvc.cmd cmake --build --preset windows-release --target package --parallel 4
+
+      - name: Collect packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $zip = Get-ChildItem build\windows-release\mitcad-plus-*-windows-x64.zip | Select-Object -First 1
+          $exe = Get-ChildItem build\windows-release\mitcad-plus-*-windows-x64.exe | Select-Object -First 1
+          if (-not $zip) { throw 'portable zip was not produced' }
+          if (-not $exe) { throw 'NSIS installer was not produced' }
+          Copy-Item $zip.FullName dist\
+          Copy-Item $exe.FullName dist\
+          Get-ChildItem dist | Format-Table Name,Length
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-ChildItem dist\mitcad-plus-*-windows-x64.zip | Select-Object -First 1
+          $unpack = Join-Path $env:RUNNER_TEMP 'mitcad-plus-smoke'
+          if (Test-Path $unpack) { Remove-Item -Recurse -Force $unpack }
+          Expand-Archive -Path $zip.FullName -DestinationPath $unpack
+          $cli = Get-ChildItem -Path $unpack -Recurse -Filter mitcad-cli.exe | Select-Object -First 1
+          $gui = Get-ChildItem -Path $unpack -Recurse -Filter mitcad.exe | Select-Object -First 1
+          if (-not $cli) { throw 'mitcad-cli.exe missing from the zip' }
+          if (-not $gui) { throw 'mitcad.exe missing from the zip' }
+          $bin = $cli.Directory.FullName
+          $qm = Join-Path $bin 'translations\mitcad_ru.qm'
+          if (-not (Test-Path $qm)) { throw "Russian catalogue missing: $qm" }
+          $env:PATH = "$bin;$env:QT_ROOT_DIR\bin;$env:PATH"
+          Push-Location $bin
+          try {
+            $version = & .\mitcad-cli.exe --version
+            Write-Host $version
+            if ($LASTEXITCODE -ne 0) { throw "mitcad-cli --version failed ($LASTEXITCODE)" }
+            if ($version -notmatch 'mitcad-cli') { throw "unexpected --version output: $version" }
+            $script = Join-Path $env:GITHUB_WORKSPACE 'tools\cli\tests\fpv_print.json'
+            & .\mitcad-cli.exe run $script
+            if ($LASTEXITCODE -ne 0) { throw "fpv_print.json failed ($LASTEXITCODE)" }
+          } finally { Pop-Location }
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: mitcad-plus-windows-x64
+          path: dist\*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: GitHub Release v0.99.0-plus.1
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem dist\mitcad-plus-*-windows-x64.zip, dist\mitcad-plus-*-windows-x64.exe | ForEach-Object { $_.FullName })
+          if ($files.Count -lt 2) { throw 'release files missing' }
+          gh release view v0.99.0-plus.1 --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v0.99.0-plus.1 @files --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create v0.99.0-plus.1 @files --repo $env:GITHUB_REPOSITORY --title "MitCad Plus v0.99.0-plus.1" --notes "Windows x64 build of MitCad Plus (MitCad 0.99.0 plus Phase-1 tools and the FPV And Print helpers). Portable zip and NSIS installer. Installs as MitCad Plus so it does not overwrite stock MitCad."
+          }
+          gh release view v0.99.0-plus.1 --repo $env:GITHUB_REPOSITORY
