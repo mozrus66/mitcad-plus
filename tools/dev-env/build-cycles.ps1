@@ -432,6 +432,17 @@ if (-not (Test-Path $cyclesDone)) {
     # interface version.
     "-DTBB_LIBRARY=$DepsCMake/lib/tbb12.lib",
     "-DZSTD_ROOT_DIR=$DepsCMake", "-DPUGIXML_ROOT_DIR=$DepsCMake")
+  # vcpkg's static Windows zlib is zs.lib (debug: zsd.lib). CMake's FindZLIB
+  # looks for zlib.lib, so a release-only triplet finds the headers and then
+  # fails with "missing: ZLIB_LIBRARY". Name the library explicitly.
+  $zlibRelease = Join-Path $Deps 'lib\zs.lib'
+  if (-not (Test-Path $zlibRelease)) { $zlibRelease = Join-Path $Deps 'lib\zlib.lib' }
+  if (-not (Test-Path $zlibRelease)) { throw "zlib library missing under $Deps\lib" }
+  $zlibReleaseCMake = $zlibRelease -replace '\\', '/'
+  $cyclesArgs += @(
+    "-DZLIB_INCLUDE_DIR=$DepsCMake/include",
+    "-DZLIB_LIBRARY=$zlibReleaseCMake",
+    "-DZLIB_LIBRARY_RELEASE=$zlibReleaseCMake")
   Invoke-Native cmake.exe $cyclesArgs (Join-Path $Prefix 'cycles-configure.log')
   $started = Get-Date
   # Programs built and run during the build (the CUDA kernels' compressor
