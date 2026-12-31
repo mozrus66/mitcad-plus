@@ -443,6 +443,33 @@ if (-not (Test-Path $cyclesDone)) {
     "-DZLIB_INCLUDE_DIR=$DepsCMake/include",
     "-DZLIB_LIBRARY=$zlibReleaseCMake",
     "-DZLIB_LIBRARY_RELEASE=$zlibReleaseCMake")
+  # vcpkg renames Embree's static helper libraries to embree4_lexers.lib and
+  # similar. Cycles' FindEmbree looks for lexers.lib, math.lib, simd.lib,
+  # sys.lib and tasking.lib, and then reports _embree_LIBRARIES missing.
+  # find_library keeps a cache entry that is already set, so name the files.
+  $embreeLibs = [ordered]@{
+    EMBREE_INCLUDE_DIR = $null
+    EMBREE_EMBREE4_LIBRARY = @('embree4.lib')
+    EMBREE_EMBREE_SSE42_LIBRARY = @('embree_sse42.lib')
+    EMBREE_EMBREE_AVX_LIBRARY = @('embree_avx.lib')
+    EMBREE_EMBREE_AVX2_LIBRARY = @('embree_avx2.lib')
+    EMBREE_LEXERS_LIBRARY = @('embree4_lexers.lib', 'lexers.lib')
+    EMBREE_MATH_LIBRARY = @('embree4_math.lib', 'math.lib')
+    EMBREE_SIMD_LIBRARY = @('embree4_simd.lib', 'simd.lib')
+    EMBREE_SYS_LIBRARY = @('embree4_sys.lib', 'sys.lib')
+    EMBREE_TASKING_LIBRARY = @('embree4_tasking.lib', 'tasking.lib')
+  }
+  $cyclesArgs += "-DEMBREE_INCLUDE_DIR=$DepsCMake/include"
+  foreach ($entry in $embreeLibs.GetEnumerator()) {
+    if (-not $entry.Value) { continue }
+    $found = $null
+    foreach ($name in $entry.Value) {
+      $candidate = Join-Path $Deps "lib\$name"
+      if (Test-Path $candidate) { $found = $candidate; break }
+    }
+    if (-not $found) { throw "Embree library missing for $($entry.Key) under $Deps\lib" }
+    $cyclesArgs += "-D$($entry.Key)=$($found -replace '\\', '/')"
+  }
   Invoke-Native cmake.exe $cyclesArgs (Join-Path $Prefix 'cycles-configure.log')
   $started = Get-Date
   # Programs built and run during the build (the CUDA kernels' compressor

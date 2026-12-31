@@ -272,7 +272,6 @@ jobs:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
-            C:\dev\vcpkg-cache
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-
@@ -291,13 +290,12 @@ jobs:
         run: tools\dev-env\msvc.cmd powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-env\build-cycles.ps1 -Prefix C:\dev\mitcad-render-deps -VcpkgRoot C:\dev\vcpkg
 
       - name: Save render cache
-        if: always()
+        if: success()
         uses: actions/cache/save@v4
         with:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
-            C:\dev\vcpkg-cache
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   build:
@@ -340,7 +338,6 @@ jobs:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
-            C:\dev\vcpkg-cache
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-
