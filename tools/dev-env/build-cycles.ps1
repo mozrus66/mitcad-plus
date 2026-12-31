@@ -380,6 +380,20 @@ if ($Devices -ne 'cpu') { $cyclesDone = "$cyclesDone-$DevicesStamp" }
 # whose headers it was built with (OIDN_DEVICE_CUDA in OIDN's config.h): a
 # rebuilt Open Image Denoise rebuilds Cycles too (mitcad#202).
 if ($Cuda) { $cyclesDone = "$cyclesDone-oidn-$oidnStamp" }
+# Embree 4.4.1 builds an AVX-512 library with MSVC, and embree4.lib references
+# it. Cycles' FindEmbree links sse42, avx and avx2 only, so the standalone
+# Cycles program fails with unresolved embree::avx512 symbols. Look for the
+# AVX-512 library too when this Embree install has one.
+$findEmbree = Join-Path $cyclesSrc 'src\cmake\Modules\FindEmbree.cmake'
+$findEmbreeText = Get-Content -Raw $findEmbree
+if ($findEmbreeText -notmatch 'embree_avx512') {
+  $findEmbreeText = $findEmbreeText.Replace(" embree_avx2`n )", " embree_avx2`n embree_avx512`n )")
+  if ($findEmbreeText -notmatch 'embree_avx512') {
+    $findEmbreeText = $findEmbreeText.Replace(" embree_avx2`r`n )", " embree_avx2`r`n embree_avx512`r`n )")
+  }
+  if ($findEmbreeText -notmatch 'embree_avx512') { throw "Could not add embree_avx512 to $findEmbree" }
+  Set-Content -Path $findEmbree -Value $findEmbreeText -NoNewline
+}
 # The GPU devices asked for (never Metal here; OptiX only with -Optix, for
 # the user's own worker).
 $cyclesGpuArgs = @('-DWITH_CYCLES_DEVICE_CUDA=OFF')
@@ -453,6 +467,7 @@ if (-not (Test-Path $cyclesDone)) {
     EMBREE_EMBREE_SSE42_LIBRARY = @('embree_sse42.lib')
     EMBREE_EMBREE_AVX_LIBRARY = @('embree_avx.lib')
     EMBREE_EMBREE_AVX2_LIBRARY = @('embree_avx2.lib')
+    EMBREE_EMBREE_AVX512_LIBRARY = @('embree_avx512.lib')
     EMBREE_LEXERS_LIBRARY = @('embree4_lexers.lib', 'lexers.lib')
     EMBREE_MATH_LIBRARY = @('embree4_math.lib', 'math.lib')
     EMBREE_SIMD_LIBRARY = @('embree4_simd.lib', 'simd.lib')
