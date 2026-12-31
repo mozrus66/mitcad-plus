@@ -88,6 +88,11 @@ jobs:
           if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
             choco install nsis -y --no-progress
           }
+          $nsis = 'C:\Program Files (x86)\NSIS'
+          if (Test-Path "$nsis\makensis.exe") {
+            $env:PATH = "$nsis;$env:PATH"
+            Add-Content -Path $env:GITHUB_PATH -Value $nsis
+          }
           cmake --version
           ninja --version
           if (Get-Command makensis -ErrorAction SilentlyContinue) { makensis /VERSION } else { throw 'NSIS (makensis) is missing' }
@@ -206,6 +211,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { choco install ninja -y --no-progress }
           if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress }
+          $nsis = 'C:\Program Files (x86)\NSIS'
+          if (Test-Path "$nsis\makensis.exe") {
+            $env:PATH = "$nsis;$env:PATH"
+            Add-Content -Path $env:GITHUB_PATH -Value $nsis
+          }
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { throw 'NSIS (makensis) is missing' }
           $channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel *= *"(.*)"').Matches[0].Groups[1].Value
           rustup toolchain install $channel --profile minimal --component clippy,rustfmt --no-self-update
           rustup default $channel
