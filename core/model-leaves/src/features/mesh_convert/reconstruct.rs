@@ -880,40 +880,62 @@ fn split_revolution(
             });
             return Ok(());
         };
-        let target = body.vertices[va];
-        let mut best = None;
-        for &(edge, forward) in &loops[1] {
-            let e = body.edges[edge];
-            let v = if forward {
-                e.vertices[0]
-            } else {
-                e.vertices[1]
-            };
-            let p = body.vertices[v];
-            let da = sub(target, axis_origin);
-            let db = sub(p, axis_origin);
-            let aa = unit(sub(da, scale(axis, dot(da, axis)))).unwrap_or([1.0, 0.0, 0.0]);
-            let ab = unit(sub(db, scale(axis, dot(db, axis)))).unwrap_or([1.0, 0.0, 0.0]);
-            let score = dot(aa, ab);
-            if best.is_none_or(|(_, s)| score > s) {
-                best = Some((v, score));
-            }
-        }
-        let Some((vb, _)) = best else {
-            return Err("a cylinder wall has no opposite rim".to_owned());
+        // Split both rims at the seam and at the opposite generators, then
+        // build two half walls. The caps already use the same rim edges, so
+        // the split points have to be the rim edges' own vertices.
+        let low = ring_vertices(&loops[0], body);
+        let high = ring_vertices(&loops[1], body);
+        let Some(ia) = low.iter().position(|&v| v == va) else {
+            return Err("a cylinder wall seam is not on its rim".to_owned());
         };
-        let seam = line_edge(body, va, vb);
-        // Two half faces: walk each loop from the seam vertex, then the seam.
-        let left = half_loop(&loops[0], &loops[1], va, vb, seam, body, true);
-        let right = half_loop(&loops[0], &loops[1], va, vb, seam, body, false);
-        if left.len() >= 3 {
+        let ib = high
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                angle_gap(body.vertices[va], body.vertices[**a], axis_origin, axis)
+                    .partial_cmp(&angle_gap(
+                        body.vertices[va],
+                        body.vertices[**b],
+                        axis_origin,
+                        axis,
+                    ))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+        let seam_a = line_edge(body, va, high[ib]);
+        let mid_low = (ia + low.len() / 2) % low.len();
+        let va2 = low[mid_low];
+        let ib2 = high
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| {
+                angle_gap(body.vertices[va2], body.vertices[**a], axis_origin, axis)
+                    .partial_cmp(&angle_gap(
+                        body.vertices[va2],
+                        body.vertices[**b],
+                        axis_origin,
+                        axis,
+                    ))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .map(|(i, _)| i)
+            .unwrap_or(0);
+        let seam_b = line_edge(body, va2, high[ib2]);
+        let left = wall_half(
+            &loops[0], &loops[1], ia, mid_low, ib, ib2, seam_a, seam_b, body,
+        );
+        let right = wall_half(
+            &loops[0], &loops[1], mid_low, ia, ib2, ib, seam_b, seam_a, body,
+        );
+        if left.len() >= 4 {
             body.faces.push(BoundaryFace {
                 surface,
                 reversed,
                 loops: vec![left],
             });
         }
-        if right.len() >= 3 {
+        if right.len() >= 4 {
             body.faces.push(BoundaryFace {
                 surface,
                 reversed,
@@ -931,98 +953,59 @@ fn split_revolution(
     Ok(())
 }
 
-fn half_loop(
-    low: &[(usize, bool)],
-    high: &[(usize, bool)],
-    va: usize,
-    vb: usize,
-    seam: usize,
-    body: &BoundaryBody,
-    first: bool,
-) -> Vec<(usize, bool)> {
-    let walk = |ring: &[(usize, bool)], start: usize, stop: usize| {
-        let mut out = Vec::new();
-        let n = ring.len();
-        let mut i = 0;
-        while i < n {
-            let (edge, forward) = ring[i];
+fn ring_vertices(ring: &[(usize, bool)], body: &BoundaryBody) -> Vec<usize> {
+    ring.iter()
+        .map(|&(edge, forward)| {
             let e = body.edges[edge];
-            let from = if forward {
+            if forward {
                 e.vertices[0]
             } else {
                 e.vertices[1]
-            };
-            if from == start {
-                break;
             }
-            i += 1;
-        }
-        let begin = i;
-        loop {
-            let (edge, forward) = ring[i % n];
-            out.push((edge, forward));
-            let e = body.edges[edge];
-            let to = if forward {
-                e.vertices[1]
-            } else {
-                e.vertices[0]
-            };
-            if to == stop || out.len() > n {
-                break;
-            }
-            i += 1;
-            if i % n == begin % n {
-                break;
-            }
-        }
-        out
-    };
-    if first {
-        let mut lp = walk(low, va, va);
-        // Take half of the rim: until the angle has gone halfway. Fall back
-        // to the first half of the edges.
-        if lp.len() == low.len() {
-            lp.truncate((low.len() / 2).max(1));
-        }
-        let mid_low = end_vertex(body, *lp.last().unwrap());
-        let mut top = walk(high, vb, vb);
-        if top.len() == high.len() {
-            top.truncate((high.len() / 2).max(1));
-        }
-        let _ = mid_low;
-        lp.push((seam, true));
-        for &(edge, forward) in top.iter().rev() {
-            lp.push((edge, !forward));
-        }
-        lp.push((seam, false));
-        lp
-    } else {
-        let mut lp = walk(low, va, va);
-        let skip = (low.len() / 2).max(1);
-        if lp.len() == low.len() {
-            lp = lp.split_off(skip.min(lp.len()));
-        }
-        lp.push((seam, true));
-        let mut top = walk(high, vb, vb);
-        let skip_h = (high.len() / 2).max(1);
-        if top.len() == high.len() {
-            top = top.split_off(skip_h.min(top.len()));
-        }
-        for &(edge, forward) in top.iter().rev() {
-            lp.push((edge, !forward));
-        }
-        lp.push((seam, false));
-        lp
-    }
+        })
+        .collect()
 }
 
-fn end_vertex(body: &BoundaryBody, (edge, forward): (usize, bool)) -> usize {
-    let e = body.edges[edge];
-    if forward {
-        e.vertices[1]
-    } else {
-        e.vertices[0]
+fn angle_gap(a: [f64; 3], b: [f64; 3], origin: [f64; 3], axis: [f64; 3]) -> f64 {
+    let radial = |p: [f64; 3]| {
+        let d = sub(p, origin);
+        unit(sub(d, scale(axis, dot(d, axis)))).unwrap_or([1.0, 0.0, 0.0])
+    };
+    let d = dot(radial(a), radial(b)).clamp(-1.0, 1.0);
+    d.acos()
+}
+
+fn path_between(ring: &[(usize, bool)], from: usize, to: usize) -> Vec<(usize, bool)> {
+    let n = ring.len();
+    let mut out = Vec::new();
+    let mut i = from;
+    while i != to && out.len() <= n {
+        out.push(ring[i]);
+        i = (i + 1) % n;
     }
+    out
+}
+
+fn wall_half(
+    low: &[(usize, bool)],
+    high: &[(usize, bool)],
+    low_from: usize,
+    low_to: usize,
+    high_from: usize,
+    high_to: usize,
+    seam_start: usize,
+    seam_end: usize,
+    _body: &BoundaryBody,
+) -> Vec<(usize, bool)> {
+    let mut face = path_between(low, low_from, low_to);
+    face.push((seam_end, true));
+    let mut back = path_between(high, high_to, high_from);
+    back.reverse();
+    for (edge, forward) in back {
+        face.push((edge, !forward));
+    }
+    face.push((seam_start, false));
+    face
 }
 
 fn add_closed_surface(
@@ -1053,37 +1036,41 @@ fn add_closed_surface(
                 let curve = circle_curve(body, center, cross(dir, axis), dir, radius);
                 meridians.push(curve);
             }
+            let mut up = [0usize; 4];
+            let mut down = [0usize; 4];
+            let mut equator_edges = [0usize; 4];
             for k in 0..4 {
                 let next = (k + 1) % 4;
-                let e_eq = push_edge(
+                equator_edges[k] = push_edge(
                     body,
                     eq,
                     [TAU * k as f64 / 4.0, TAU * (k + 1) as f64 / 4.0],
                     [equator[k], equator[next]],
                 );
-                let up = push_edge(body, meridians[k], [0.0, PI / 2.0], [equator[k], north]);
-                let up_next = push_edge(
-                    body,
-                    meridians[next],
-                    [0.0, PI / 2.0],
-                    [equator[next], north],
-                );
+                up[k] = push_edge(body, meridians[k], [0.0, PI / 2.0], [equator[k], north]);
+                down[k] = push_edge(body, meridians[k], [-PI / 2.0, 0.0], [south, equator[k]]);
+            }
+            for k in 0..4 {
+                let next = (k + 1) % 4;
                 body.faces.push(BoundaryFace {
                     surface,
                     reversed,
-                    loops: vec![vec![(e_eq, true), (up_next, true), (up, false)]],
+                    loops: vec![vec![
+                        (equator_edges[k], true),
+                        (up[next], true),
+                        (up[k], false),
+                    ]],
                 });
-                let down = push_edge(body, meridians[k], [-PI / 2.0, 0.0], [south, equator[k]]);
-                let down_next = push_edge(
-                    body,
-                    meridians[next],
-                    [-PI / 2.0, 0.0],
-                    [south, equator[next]],
-                );
+                // The southern patch walks the equator the other way, so the
+                // two faces use that edge in opposite directions.
                 body.faces.push(BoundaryFace {
                     surface,
                     reversed,
-                    loops: vec![vec![(down, true), (e_eq, true), (down_next, false)]],
+                    loops: vec![vec![
+                        (down[next], true),
+                        (equator_edges[k], false),
+                        (down[k], false),
+                    ]],
                 });
             }
         }
@@ -1112,22 +1099,48 @@ fn add_closed_surface(
                     grid[i][j] = push_vertex(body, at(TAU * i as f64 / 4.0, TAU * j as f64 / 4.0));
                 }
             }
+            // Shared quarter arcs: along the tube (fixed phi) and around it
+            // (fixed theta). Each edge is created once and used by both faces.
+            let mut along = [[0usize; 4]; 4];
+            let mut around = [[0usize; 4]; 4];
+            for i in 0..4 {
+                let phi = TAU * i as f64 / 4.0;
+                let radial = add(scale(ref_dir, phi.cos()), scale(third, phi.sin()));
+                let tube_center = add(center, scale(radial, major));
+                let tube_normal = cross(radial, axis);
+                let curve = circle_curve(body, tube_center, tube_normal, radial, minor);
+                for j in 0..4 {
+                    let j1 = (j + 1) % 4;
+                    let t0 = TAU * j as f64 / 4.0;
+                    along[i][j] =
+                        push_edge(body, curve, [t0, t0 + TAU / 4.0], [grid[i][j], grid[i][j1]]);
+                }
+            }
+            for j in 0..4 {
+                let theta = TAU * j as f64 / 4.0;
+                let ring_center = add(center, scale(axis, minor * theta.sin()));
+                let ring_radius = major + minor * theta.cos();
+                let curve = circle_curve(body, ring_center, axis, ref_dir, ring_radius);
+                for i in 0..4 {
+                    let i1 = (i + 1) % 4;
+                    let t0 = TAU * i as f64 / 4.0;
+                    around[i][j] =
+                        push_edge(body, curve, [t0, t0 + TAU / 4.0], [grid[i][j], grid[i1][j]]);
+                }
+            }
             for i in 0..4 {
                 for j in 0..4 {
                     let i1 = (i + 1) % 4;
                     let j1 = (j + 1) % 4;
-                    let a = grid[i][j];
-                    let b = grid[i1][j];
-                    let c = grid[i1][j1];
-                    let d = grid[i][j1];
-                    let e0 = line_edge(body, a, b);
-                    let e1 = line_edge(body, b, c);
-                    let e2 = line_edge(body, d, c);
-                    let e3 = line_edge(body, a, d);
                     body.faces.push(BoundaryFace {
                         surface,
                         reversed,
-                        loops: vec![vec![(e0, true), (e1, true), (e2, false), (e3, false)]],
+                        loops: vec![vec![
+                            (around[i][j], true),
+                            (along[i1][j], true),
+                            (around[i][j1], false),
+                            (along[i][j], false),
+                        ]],
                     });
                 }
             }
@@ -1362,16 +1375,26 @@ fn chain_edges(
             let edge = if let Some(&e) = edge_of.get(&key) {
                 e
             } else {
+                // Edges run along increasing angle, from vertices[0] to
+                // vertices[1], whichever way this loop walks them.
                 let t0 = angle_on(body.vertices[a0], center, normal, ref_dir);
-                let mut t1 = angle_on(body.vertices[a1], center, normal, ref_dir);
-                if t1 < t0 {
-                    t1 += TAU;
+                let t1 = angle_on(body.vertices[a1], center, normal, ref_dir);
+                let mut delta = t1 - t0;
+                while delta <= -PI {
+                    delta += TAU;
                 }
-                let e = push_edge(body, curve, [t0, t1], [a0, a1]);
+                while delta > PI {
+                    delta -= TAU;
+                }
+                let e = if delta >= 0.0 {
+                    push_edge(body, curve, [t0, t0 + delta], [a0, a1])
+                } else {
+                    push_edge(body, curve, [t1, t1 - delta], [a1, a0])
+                };
                 edge_of.insert(key, e);
                 e
             };
-            let forward = body.edges[edge].vertices == [a0, a1];
+            let forward = body.edges[edge].vertices[0] == a0;
             edges.push((edge, forward));
         }
         return Ok(edges);
@@ -1692,6 +1715,30 @@ mod tests {
         (plane, cylinder, cone, sphere, torus)
     }
 
+    fn assert_closed_shell(boundary: &BoundaryBody) {
+        let mut uses = vec![0usize; boundary.edges.len()];
+        for face in &boundary.faces {
+            for loop_ in &face.loops {
+                for &(edge, _) in loop_ {
+                    uses[edge] += 1;
+                }
+            }
+        }
+        assert!(uses.iter().all(|&count| count == 2), "edge uses {uses:?}");
+        let mut forward = vec![0i32; boundary.edges.len()];
+        for face in &boundary.faces {
+            for loop_ in &face.loops {
+                for &(edge, dir) in loop_ {
+                    forward[edge] += if dir { 1 } else { -1 };
+                }
+            }
+        }
+        assert!(
+            forward.iter().all(|&count| count == 0),
+            "edge directions {forward:?}"
+        );
+    }
+
     #[test]
     fn a_cube_of_twelve_triangles_becomes_six_planes() {
         let mesh = noisy_box([10.0, 10.0, 10.0], 1, 0.0);
@@ -1733,6 +1780,7 @@ mod tests {
             "faces {}",
             built.boundary.faces.len()
         );
+        assert_closed_shell(&built.boundary);
     }
 
     #[test]
@@ -1741,6 +1789,7 @@ mod tests {
         let built = reconstruct_solid(&mesh, 0.05, 8.0_f64.to_radians()).unwrap();
         assert!(built.spheres >= 1, "spheres {}", built.spheres);
         assert!(built.boundary.faces.len() >= 4);
+        assert_closed_shell(&built.boundary);
     }
 
     #[test]
@@ -1749,6 +1798,7 @@ mod tests {
         let built = reconstruct_solid(&mesh, 0.08, 8.0_f64.to_radians()).unwrap();
         assert!(built.tori >= 1, "tori {}", built.tori);
         assert!(built.boundary.faces.len() >= 4);
+        assert_closed_shell(&built.boundary);
     }
 
     #[test]
