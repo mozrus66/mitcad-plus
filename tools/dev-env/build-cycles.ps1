@@ -420,6 +420,18 @@ if ($Optix) {
   # the CUDA kernels (kernel_optix*.ptx.zst); later options win.
   $cyclesGpuArgs += @('-DWITH_CYCLES_DEVICE_OPTIX=ON', "-DOPTIX_ROOT_DIR=$($Optix -replace '\\', '/')")
 }
+# A restored install keeps the .done stamp, but compile_commands.json lives
+# in the build folder, which the cache does not hold. Reuse the copy saved
+# with the install, or build Cycles again when neither copy is there.
+$cyclesCommands = Join-Path $cyclesBuild 'compile_commands.json'
+$cyclesCommandsInstall = Join-Path $cyclesInstall 'compile_commands.json'
+if (-not (Test-Path $cyclesCommands) -and (Test-Path $cyclesCommandsInstall)) {
+  New-Item -ItemType Directory -Force $cyclesBuild | Out-Null
+  Copy-Item $cyclesCommandsInstall $cyclesCommands
+}
+if ((Test-Path $cyclesDone) -and -not (Test-Path $cyclesCommands)) {
+  Remove-Item -Force $cyclesDone
+}
 if (-not (Test-Path $cyclesDone)) {
   Remove-Item -Force (Join-Path $cyclesInstall '.done-*') -ErrorAction SilentlyContinue
   # The CPU device with Embree and Open Image Denoise, and the GPU devices
@@ -557,6 +569,7 @@ if (-not (Test-Path $cyclesDone)) {
     }
   }
   Set-Content -Encoding ascii (Join-Path $cyclesInstall 'devices.txt') $Devices
+  Copy-Item (Join-Path $cyclesBuild 'compile_commands.json') (Join-Path $cyclesInstall 'compile_commands.json')
   New-Item -ItemType File -Force $cyclesDone | Out-Null
 }
 # The licence texts of the code Cycles bundles (its SPDX lines name them),
