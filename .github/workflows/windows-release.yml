@@ -362,10 +362,12 @@ jobs:
           if (-not (Test-Path C:\dev\vcpkg\vcpkg.exe)) { & C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics }
           if (-not (Test-Path "$env:QT_ROOT_DIR\bin\windeployqt.exe")) { throw 'Qt cache is incomplete' }
           if (-not (Test-Path C:\dev\mitcad-render-deps\install\cycles\mitcad-cycles.cmake)) { throw 'Render libraries cache is incomplete' }
+          $triplets = ($env:GITHUB_WORKSPACE -replace '\\', '/') + '/triplets'
+          Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_OVERLAY_TRIPLETS=$triplets"
 
       - name: Configure
         shell: cmd
-        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE%/triplets
+        run: tools\dev-env\msvc.cmd cmake --preset windows-release -DBUILD_TESTING=OFF -DMITCAD_BROWSER_COMPONENT=OFF -DMITCAD_RENDER_DEPS=C:/dev/mitcad-render-deps -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE:\=/%/triplets
 
       - name: Build
         shell: cmd
