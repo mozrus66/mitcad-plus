@@ -338,36 +338,19 @@ QJsonArray pluginLayoutTabs() {
       continue;
     }
     if (plugin.builtin == QLatin1String("fpv")) {
-      tabs.append(QJsonObject{
-          {QStringLiteral("tab"), QStringLiteral("FPV")},
-          {QStringLiteral("groups"),
-           QJsonArray{
-               QJsonObject{{QStringLiteral("group"), QStringLiteral("MOUNTS")},
-                           {QStringLiteral("entries"),
-                            QJsonArray{QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.mount")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.copy_align")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.clearance")},
-                                                   {QStringLiteral("button"), true}}}}},
-               QJsonObject{{QStringLiteral("group"), QStringLiteral("FRAME")},
-                           {QStringLiteral("entries"),
-                            QJsonArray{QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.face_edit")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.symmetric")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.dressup")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.pad")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.channel")},
-                                                   {QStringLiteral("button"), true}},
-                                       QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.fairing")},
-                                                   {QStringLiteral("button"), true}}}}},
-               QJsonObject{{QStringLiteral("group"), QStringLiteral("PRINT PREP")},
-                           {QStringLiteral("entries"),
-                            QJsonArray{QJsonObject{{QStringLiteral("command"), QStringLiteral("fpv.print")},
-                                                   {QStringLiteral("button"), true}}}}}}}}});
+      const auto button = [](const char* command) {
+        return QJsonObject{{QStringLiteral("command"), QLatin1String(command)}, {QStringLiteral("button"), true}};
+      };
+      const auto group = [](const char* name, const QJsonArray& entries) {
+        return QJsonObject{{QStringLiteral("group"), QLatin1String(name)}, {QStringLiteral("entries"), entries}};
+      };
+      const QJsonArray groups{
+          group("MOUNTS", QJsonArray{button("fpv.mount"), button("fpv.copy_align"), button("fpv.clearance")}),
+          group("FRAME", QJsonArray{button("fpv.face_edit"), button("fpv.symmetric"), button("fpv.dressup"),
+                                    button("fpv.pad"), button("fpv.channel"), button("fpv.fairing")}),
+          group("PRINT PREP", QJsonArray{button("fpv.print")}),
+      };
+      tabs.append(QJsonObject{{QStringLiteral("tab"), QStringLiteral("FPV")}, {QStringLiteral("groups"), groups}});
       continue;
     }
     if (plugin.ribbonTab.isEmpty() || plugin.ribbonGroups.isEmpty()) {
