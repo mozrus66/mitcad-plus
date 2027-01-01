@@ -53293,6 +53293,34 @@ Kept together, the components get: %2</source>
         <source>Converted the mesh to a solid. Undo takes the repair and the conversion back.</source>
         <translation>Сетка преобразована в тело. Отмена возвращает исправление и преобразование.</translation>
     </message>
+    <message>
+        <source>Reconstruct</source>
+        <translation>Восстановить</translation>
+    </message>
+    <message>
+        <source>Repair mesh first</source>
+        <translation>Сначала исправить сетку</translation>
+    </message>
+    <message>
+        <source>Replace source mesh</source>
+        <translation>Заменить исходную сетку</translation>
+    </message>
+    <message>
+        <source>Repairing mesh…</source>
+        <translation>Исправление сетки…</translation>
+    </message>
+    <message>
+        <source>Fitting surfaces…</source>
+        <translation>Подгонка поверхностей…</translation>
+    </message>
+    <message>
+        <source>Building faceted solid…</source>
+        <translation>Построение гранёного тела…</translation>
+    </message>
+    <message>
+        <source>Reconstruct could not close the solid, so the mesh was kept as planar facets.</source>
+        <translation>Восстановление не смогло замкнуть тело, поэтому сетка оставлена плоскими гранями.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>

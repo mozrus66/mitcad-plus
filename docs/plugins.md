@@ -46,7 +46,14 @@ Each plugin folder contains `plugin.json`:
 
 The FPV and print helpers are the optional plugin `mitcad-plus-fpv`. Its manifest sets `"builtin": "fpv"`. Installing and enabling that plugin shows the FPV and print tab. Designs made with those helpers store ordinary timeline features, so they still open when the plugin is not installed.
 
-A command may set `"native"` instead of `steps`. The app then runs a built-in geometry operation. `mesh_to_solid` is the Mesh to Solid plugin: it repairs the selected mesh, then fits a sphere, cylinder or cone when every mesh point lies within the tolerance of that surface, and otherwise converts the mesh to a solid. Faceted conversion merges coplanar triangles and is the fallback. The dialog sets the tolerance, merge angle, analytic recognition and a triangle-count warning, and shows a preview.
+A command may set `"native"` instead of `steps`. The app then runs a built-in geometry operation. `mesh_to_solid` is the Mesh to Solid plugin. Its dialog follows the same choices as a mesh-to-solid converter: **Method** is **Reconstruct** (the default) or **Standard**, **Repair mesh first** is on, and **Replace source mesh** is on.
+
+- **Reconstruct** paints the closed mesh into regions and fits each region a plane, cylinder, cone, sphere or torus within the tolerance (0.05 mm by default). A fit that is only doubtful is kept when every corner lies within twice the tolerance, or within a thousandth of the mesh diagonal when that is more. Neighbouring regions that fit one surface are merged. Shared edges become lines or circles when the mesh edges lie on one. A region no surface holds stays planar facets, merged within the merge angle. The solid is a new body and the mesh is hidden when **Replace source mesh** is on.
+- **Standard** rebuilds a mesh of one profile extruded straight as planar and cylindrical faces. Any other closed mesh becomes a faceted solid whose neighbouring triangles merge within the merge angle.
+
+**Repair mesh first** welds corners, turns the triangles to face one way and fills holes before either method. The dialog shows the triangle, open-edge, non-manifold and hole counts, warns above a triangle limit, and **Preview** shows the solid before OK. If Reconstruct cannot close the solid, the plugin falls back to the faceted solid and says so.
+
+The approach of Reconstruct follows the published behaviour of SolidCraft's Convert Mesh Reconstruct method. SolidCraft is MIT-licensed. This converter is MitCad's own implementation on MitCad's mesh fitters; it does not copy SolidCraft source.
 
 ## Command line
 

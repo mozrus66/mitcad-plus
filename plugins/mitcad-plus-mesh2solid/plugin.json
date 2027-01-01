@@ -4,8 +4,8 @@
   "name_ru": "Сетка в тело",
   "version": "1.0.0",
   "author": "MitCad Plus",
-  "description": "Repairs an STL, OBJ or 3MF mesh and converts it to a watertight solid.",
-  "description_ru": "Исправляет сетку STL, OBJ или 3MF и превращает её в замкнутое твёрдое тело.",
+  "description": "Repairs a mesh and converts it to a solid. Reconstruct fits planes, cylinders, cones, spheres and tori; Standard rebuilds a straight extrusion or a faceted solid.",
+  "description_ru": "Исправляет сетку и превращает её в тело. Восстановление подгоняет плоскости, цилиндры, конусы, сферы и торы; обычный способ строит прямое выдавливание или гранёное тело.",
   "min_app_version": "0.99.0",
   "builtin": "mesh2solid",
   "commands": [

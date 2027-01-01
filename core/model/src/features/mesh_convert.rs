@@ -26,13 +26,21 @@
 //! [`Kernel::boundary_body`] as a new body (`<feature>.b0`, faces named
 //! `<feature>:import(<n>)`); the mesh body stays, and adding the feature
 //! hides it (`document/mesh_convert.rs`).
+//!
+//! The Reconstruct mode (`reconstruct.rs`) paints a closed mesh into
+//! regions, fits each a plane, cylinder, cone, sphere or torus, and builds
+//! a new solid on those surfaces. A region no surface holds stays planar
+//! facets. The mesh body stays and is hidden, as Faceted solid does.
 
 use mitcad_model_leaves::features::mesh_convert::faceted;
 use mitcad_model_leaves::features::mesh_convert::faceted_detail;
+use mitcad_model_leaves::features::mesh_convert::reconstruct::{Reconstructed, reconstruct_solid};
 #[cfg(test)]
 mod faceted_tests;
 #[path = "../../../../third_party/solidcraft/mesh_convert.rs"]
 mod prism;
+#[cfg(test)]
+mod reconstruct_tests;
 #[cfg(test)]
 mod tests;
 use mitcad_model_leaves::features::mesh_convert::validity;
@@ -73,6 +81,9 @@ pub enum ConvertMode {
     Analytic,
     /// Any closed mesh as a new solid of planar faces (mitcad#1082).
     Faceted,
+    /// A closed mesh rebuilt on fitted planes, cylinders, cones, spheres
+    /// and tori; a region no surface holds stays planar facets.
+    Reconstruct,
 }
 
 fn is_analytic(mode: &ConvertMode) -> bool {
@@ -113,9 +124,10 @@ impl<P> MeshConvertDef<P> {
     }
 
     /// The mesh body a new feature hides (`document/mesh_convert.rs`):
-    /// Faceted solid's, which stays beside the solid made of it.
+    /// Faceted solid's and Reconstruct's, which stay beside the solid made
+    /// of them.
     pub fn replaced_mesh(&self) -> Option<BodyUid> {
-        (self.mode == ConvertMode::Faceted).then_some(self.body)
+        matches!(self.mode, ConvertMode::Faceted | ConvertMode::Reconstruct).then_some(self.body)
     }
 }
 
@@ -150,8 +162,7 @@ impl FeatureInfo for MeshConvertDef {
     fn check(&self, ctx: &CheckContext<'_>) -> Result<(), String> {
         if self.angle.is_some() && self.mode == ConvertMode::Analytic {
             return Err(
-                "an angle is Faceted solid's (mode faceted); the analytic conversion \
-                        has none"
+                "an angle is for Faceted solid or Reconstruct; the analytic conversion has none"
                     .to_owned(),
             );
         }
@@ -164,13 +175,13 @@ impl FeatureInfo for MeshConvertDef {
     }
 
     fn creates_bodies(&self) -> bool {
-        self.mode == ConvertMode::Faceted
+        matches!(self.mode, ConvertMode::Faceted | ConvertMode::Reconstruct)
     }
 
     fn changed_bodies(&self) -> ChangedBodies {
         match self.mode {
             ConvertMode::Analytic => ChangedBodies::these([self.body]),
-            ConvertMode::Faceted => ChangedBodies::uses([self.body]),
+            ConvertMode::Faceted | ConvertMode::Reconstruct => ChangedBodies::uses([self.body]),
         }
     }
 
@@ -205,12 +216,15 @@ impl<K: Kernel> Evaluate<K> for MeshConvertDef {
             .kernel
             .triangle_mesh(&shape, &AS_STORED)
             .map_err(|e| format!("the mesh's triangles: {e}"))?;
-        if self.mode == ConvertMode::Faceted {
+        if self.mode == ConvertMode::Faceted || self.mode == ConvertMode::Reconstruct {
             let angle = match self.angle {
                 Some(id) => ctx.param(id)?,
                 None => DEFAULT_ANGLE,
             };
             check_angle(angle)?;
+            if self.mode == ConvertMode::Reconstruct {
+                return reconstruct_output(ctx, &mesh, tolerance, angle);
+            }
             return faceted_output(ctx, &mesh, tolerance, angle);
         }
         let prism = convert_prismatic_mesh(&mesh, tolerance)?;
@@ -314,6 +328,70 @@ fn faceted_output<K: Kernel>(
         changes: vec![BodyChange::Set(BodyUid::new(ctx.uid, 0), solid)],
         ..FeatureOutput::default()
     })
+}
+
+/// Reconstruct: fitted analytic faces built by the kernel as a new body,
+/// named like Faceted solid's.
+fn reconstruct_output<K: Kernel>(
+    ctx: &mut EvalContext<'_, K>,
+    mesh: &crate::exchange::TriangleMesh,
+    tolerance: f64,
+    angle: f64,
+) -> Result<FeatureOutput<K::Shape>, String> {
+    let built_mesh = reconstruct_solid(mesh, tolerance, angle)?;
+    let faces = built_mesh.boundary.faces.len();
+    ctx.inform(reconstruct_note(&built_mesh));
+    let (built, report) = ctx
+        .kernel
+        .boundary_body(&built_mesh.boundary)
+        .map_err(|e| format!("the reconstructed solid: {e}"))?;
+    if report.left_out > 0 || !report.solid {
+        return Err(not_closed(ctx.kernel, &built, faces, &report));
+    }
+    let (solid, _) = ctx
+        .kernel
+        .adopt_shape(ctx.uid, &built, 0)
+        .map_err(|e| format!("the reconstructed solid's faces: {e}"))?;
+    match validity::invalid_reasons(ctx.kernel, &solid) {
+        None => {}
+        Some(reasons) if reasons.is_empty() => {
+            return Err(
+                "the reconstructed solid is not valid; no geometry was converted".to_owned(),
+            );
+        }
+        Some(reasons) => {
+            return Err(format!(
+                "the reconstructed solid is not valid ({reasons}); no geometry was converted"
+            ));
+        }
+    }
+    if let Ok(properties) = ctx.kernel.mass_properties(&solid) {
+        let expected = built_mesh.volume;
+        if (properties.volume - expected).abs() > tolerance * built_mesh.area + 1e-6 * expected {
+            return Err(format!(
+                "the reconstructed solid's volume {} mm³ is not the mesh's {expected} mm³; no \
+                 geometry was converted",
+                properties.volume
+            ));
+        }
+    }
+    Ok(FeatureOutput {
+        changes: vec![BodyChange::Set(BodyUid::new(ctx.uid, 0), solid)],
+        ..FeatureOutput::default()
+    })
+}
+
+fn reconstruct_note(built: &Reconstructed) -> String {
+    format!(
+        "Reconstructed {} faces; planes: {}, cylinders: {}, cones: {}, spheres: {}, tori: {}, faces kept as facets: {}",
+        built.boundary.faces.len(),
+        built.planes,
+        built.cylinders,
+        built.cones,
+        built.spheres,
+        built.tori,
+        built.faceted_faces
+    )
 }
 
 /// The refusal of planar faces that do not build a closed solid

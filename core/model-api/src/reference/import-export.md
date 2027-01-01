@@ -59,10 +59,11 @@ takes any closed mesh.
 `body` is a mesh body ([Mesh bodies in surface
 operations](#mesh-bodies-in-surface-operations)); `tolerance` (mm,
 0.000001 to 1; slot `tolerance`) is how far the rebuilt faces may lie
-from the triangles; `mode`: `analytic` (the default) or `faceted`. In the
-analytic mode the body keeps its uid, name and appearance; the mesh it was
-stays as the features before this one left it (suppressed or deleted, the
-mesh body is back). Default name `ConvertMesh<n>`.
+from the triangles; `mode`: `analytic` (the default), `faceted` or
+`reconstruct`. In the analytic mode the body keeps its uid, name and
+appearance; the mesh it was stays as the features before this one left it
+(suppressed or deleted, the mesh body is back). Default name
+`ConvertMesh<n>`.
 
 - The mesh: its vertices within a ten-millionth of its size (at most a
   hundredth of the tolerance) are one; it must be closed and consistently
@@ -300,6 +301,41 @@ dimple written to a 3MF file and to an STL file, each read back and
 converted at the defaults (0.01 mm, 0.5 degrees) into a valid closed
 solid with the design's volume and box; the 3MF mesh with its upward
 triangles taken away is refused as open, in words, and stays as it was.
+
+#### Reconstruct
+
+With `"mode": "reconstruct"` the feature takes any closed mesh and makes a
+**new solid body** of fitted faces
+(`core/model-leaves/src/features/mesh_convert/reconstruct.rs`):
+
+```json
+{"type": "mesh_convert", "body": "F3.b0", "mode": "reconstruct", "tolerance": 0.05, "angle": "0.5 deg"}
+```
+
+- The mesh is welded within a thousandth of the tolerance, oriented, and
+  refused when it is open or not manifold. At most 500000 triangles.
+- Triangles grow into regions across edges whose normals differ by at most
+  25 degrees. Each region is fitted with a plane, cylinder, sphere, cone or
+  torus. A fit within `tolerance` is kept. A doubtful fit is kept when
+  every corner lies within twice the tolerance, or within a thousandth of
+  the mesh's diagonal when that is more.
+- Neighbouring regions that together fit one of those surfaces are merged.
+- Shared boundaries become lines or circles when the mesh edges lie on
+  one within the tolerance, otherwise the mesh edges. A full cylinder or
+  cone is split so each face spans at most half a turn. A closed sphere or
+  torus is built as patches of its surface.
+- A region no surface holds stays planar facets, merged within `angle`
+  (0.5 degrees when left out).
+- The new body is `<feature>.b0`, its faces `<feature>:import(<n>)`. The
+  mesh body stays and is hidden in the same undo step, as Faceted solid
+  does. The feature's information counts the faces and the kinds fitted.
+- The solid's volume must agree with the mesh's within the tolerance times
+  the mesh's area.
+
+Tests: `core/model-leaves/src/features/mesh_convert/reconstruct.rs` (a box
+of six planes, a cylinder, a sphere, a torus, an open mesh refused) and
+`core/model/src/features/mesh_convert/reconstruct_tests.rs` (the feature
+on the mock kernel).
 
 ## Import and export
 

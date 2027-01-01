@@ -4,6 +4,7 @@
 pub mod faceted;
 pub mod faceted_detail;
 pub mod outline;
+pub mod reconstruct;
 pub mod validity;
 
 #[allow(unused_imports)]

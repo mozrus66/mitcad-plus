@@ -1,0 +1,12 @@
+[
+  {"comment": "Reconstruct through the OCCT kernel: a box mesh becomes a valid closed solid of six planar faces."},
+  {"cmd": "add_feature", "def": {"type": "box", "plane": {"type": "origin", "plane": "xy"}, "corner": [0, 0],
+    "length": 30, "width": 20, "height": 10, "operation": "new_body"}},
+  {"cmd": "export", "path": "box.stl", "bodies": ["F1.b0"]},
+  {"cmd": "import_file", "path": "box.stl"},
+  {"expect": {"query": {"query": "mesh_stats", "body": "F2.b0"}, "result": {"closed": true}}},
+  {"cmd": "add_feature", "def": {"type": "mesh_convert", "body": "F2.b0", "mode": "reconstruct", "tolerance": 0.05}},
+  {"expect": {"feature": "ConvertMesh1", "status": "ok"}},
+  {"expect": {"query": {"query": "bodies", "properties": true}, "some": {"uid": "F3.b0", "kind": "solid"}}},
+  {"expect": {"body": "F3.b0", "faces": 6, "volume": 6000, "tolerance": 0.001, "min_face_area": 1}}
+]
