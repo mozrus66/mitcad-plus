@@ -16,6 +16,8 @@
 #include "../framework/DocumentSession.hpp"
 #include "../framework/Selection.hpp"
 #include "FpvCommands.hpp"
+#include "PluginStore.hpp"
+#include "Plugins.hpp"
 #include "UserCommands.hpp"
 
 namespace mitcad {
@@ -158,8 +160,17 @@ void MainWindow::registerPlusCommands() {
   saveUser.shortLabel = tr("Save Cmd");
   m_registry->add(saveUser);
 
+  CommandDef plugins = actionDef("tools.plugins", tr("Plugins…"), "run-script",
+                                 tr("Installs, enables and removes plugins"), [this] { managePlugins(this); });
+  plugins.mode = CommandDef::Mode::Any;
+  plugins.shortLabel = tr("Plugins");
+  m_registry->add(plugins);
+
   registerUserCommands(this);
-  registerFpvCommands(this);
+  registerPluginCommands(this);
+  if (pluginEnabled(QStringLiteral("fpv"))) {
+    registerFpvCommands(this);
+  }
 }
 
 void MainWindow::quickSketchOnFace() {

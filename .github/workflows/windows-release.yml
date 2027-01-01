@@ -394,6 +394,12 @@ jobs:
           if (-not $exe) { throw 'NSIS installer was not produced' }
           Copy-Item $zip.FullName dist\
           Copy-Item $exe.FullName dist\
+          foreach ($name in @('mitcad-plus-fpv-plugin.zip', 'mitcad-plus-mesh2solid-plugin.zip')) {
+            $plugin = Join-Path dist $name
+            if (Test-Path $plugin) { Remove-Item $plugin }
+          }
+          Compress-Archive -Path plugins\mitcad-plus-fpv\* -DestinationPath (Join-Path dist 'mitcad-plus-fpv-plugin.zip')
+          Compress-Archive -Path plugins\mitcad-plus-mesh2solid\* -DestinationPath (Join-Path dist 'mitcad-plus-mesh2solid-plugin.zip')
           Get-ChildItem dist | Format-Table Name,Length
 
       - name: Smoke test
@@ -421,6 +427,26 @@ jobs:
             $script = Join-Path $env:GITHUB_WORKSPACE 'tools\cli\tests\fpv_print.json'
             & .\mitcad-cli.exe run $script
             if ($LASTEXITCODE -ne 0) { throw "fpv_print.json failed ($LASTEXITCODE)" }
+            $pluginZip = Join-Path $env:GITHUB_WORKSPACE 'dist\mitcad-plus-fpv-plugin.zip'
+            $pluginDir = Join-Path $env:RUNNER_TEMP 'mitcad-plus-plugins'
+            if (Test-Path $pluginDir) { Remove-Item -Recurse -Force $pluginDir }
+            $env:MITCAD_PLUGIN_DIR = $pluginDir
+            & .\mitcad-cli.exe plugin install $pluginZip
+            if ($LASTEXITCODE -ne 0) { throw "plugin install failed ($LASTEXITCODE)" }
+            $listed = & .\mitcad-cli.exe plugin list
+            Write-Host $listed
+            if ($listed -notmatch 'mitcad-plus-fpv') { throw "FPV plugin was not installed: $listed" }
+            $meshZip = Join-Path $env:GITHUB_WORKSPACE 'dist\mitcad-plus-mesh2solid-plugin.zip'
+            & .\mitcad-cli.exe plugin install $meshZip
+            if ($LASTEXITCODE -ne 0) { throw "mesh plugin install failed ($LASTEXITCODE)" }
+            $listed = & .\mitcad-cli.exe plugin list
+            Write-Host $listed
+            if ($listed -notmatch 'mitcad-plus-mesh2solid') { throw "mesh plugin was not installed: $listed" }
+            foreach ($meshTest in @('mesh2solid_cube.json', 'mesh2solid_cylinder.json', 'mesh2solid_print.json')) {
+              $meshScript = Join-Path $env:GITHUB_WORKSPACE "tools\cli\tests\$meshTest"
+              & .\mitcad-cli.exe run $meshScript
+              if ($LASTEXITCODE -ne 0) { throw "$meshTest failed ($LASTEXITCODE)" }
+            }
           } finally { Pop-Location }
 
       - name: Upload packages
@@ -438,12 +464,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $files = @(Get-ChildItem dist\mitcad-plus-*-windows-x64.zip, dist\mitcad-plus-*-windows-x64.exe | ForEach-Object { $_.FullName })
-          if ($files.Count -lt 2) { throw 'release files missing' }
+          $files = @(Get-ChildItem dist\mitcad-plus-*-windows-x64.zip, dist\mitcad-plus-*-windows-x64.exe, dist\mitcad-plus-fpv-plugin.zip, dist\mitcad-plus-mesh2solid-plugin.zip | ForEach-Object { $_.FullName })
+          if ($files.Count -lt 4) { throw 'release files missing' }
           gh release view v0.99.0-plus.2 --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) {
             gh release upload v0.99.0-plus.2 @files --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create v0.99.0-plus.2 @files --repo $env:GITHUB_REPOSITORY --title "MitCad Plus v0.99.0-plus.2" --notes "Windows x64 build of MitCad Plus. The transform gizmo is removed. Portable zip and NSIS installer. Installs as MitCad Plus so it does not overwrite stock MitCad."
+            gh release create v0.99.0-plus.2 @files --repo $env:GITHUB_REPOSITORY --title "MitCad Plus v0.99.0-plus.2" --notes "Windows x64 build of MitCad Plus. The transform gizmo is removed. FPV and print helpers and Mesh to Solid are optional plugins. Portable zip and NSIS installer. Installs as MitCad Plus so it does not overwrite stock MitCad."
           }
           gh release view v0.99.0-plus.2 --repo $env:GITHUB_REPOSITORY

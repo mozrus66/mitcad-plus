@@ -1,0 +1,11 @@
+{
+  "id": "mitcad-plus-fpv",
+  "name": "FPV and Print",
+  "name_ru": "FPV и печать",
+  "version": "1.0.0",
+  "author": "MitCad Plus",
+  "description": "Motor mounts, face edits, channels, fit clearance and print preparation. Not installed with MitCad Plus.",
+  "description_ru": "Крепления моторов, правка граней, каналы, зазор посадки и подготовка к печати. Не устанавливается вместе с MitCad Plus.",
+  "min_app_version": "0.99.0",
+  "builtin": "fpv"
+}

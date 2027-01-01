@@ -264,36 +264,6 @@
       ]
     },
     {
-      "tab": "FPV",
-      "groups": [
-        {
-          "group": "MOUNTS",
-          "entries": [
-            {"command": "fpv.mount", "button": true},
-            {"command": "fpv.copy_align", "button": true},
-            {"command": "fpv.clearance", "button": true}
-          ]
-        },
-        {
-          "group": "FRAME",
-          "entries": [
-            {"command": "fpv.face_edit", "button": true},
-            {"command": "fpv.symmetric", "button": true},
-            {"command": "fpv.dressup", "button": true},
-            {"command": "fpv.pad", "button": true},
-            {"command": "fpv.channel", "button": true},
-            {"command": "fpv.fairing", "button": true}
-          ]
-        },
-        {
-          "group": "PRINT PREP",
-          "entries": [
-            {"command": "fpv.print", "button": true}
-          ]
-        }
-      ]
-    },
-    {
       "tab": "SURFACE",
       "groups": [
         {
@@ -2921,7 +2891,8 @@
             "tools.macro_save",
             "tools.run_script",
             "tools.user_commands",
-            "tools.save_user_command"
+            "tools.save_user_command",
+            "tools.plugins"
           ]
         },
         "-",

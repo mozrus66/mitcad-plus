@@ -106,6 +106,7 @@ const CommandText kCommandTexts[] = {
     {"file.export_sketch_svg", {"RibbonLabel", "SVG"}, {}},
     {"tools.user_commands", {"RibbonLabel", "User Cmds"}, {}},
     {"tools.save_user_command", {"RibbonLabel", "Save Cmd"}, {}},
+    {"tools.plugins", {"RibbonLabel", "Plugins"}, {}},
     {"solid.appearances", {"RibbonLabel", "Appearances"}, {}},
     {"solid.press_pull", {"RibbonLabel", "Press Pull"}, {}},
     {"solid.new_component", {"RibbonLabel", "Component"}, {}},

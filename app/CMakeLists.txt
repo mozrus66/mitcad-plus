@@ -3369,7 +3369,13 @@ target_sources(mitcad PRIVATE
   plus/UserCommands.hpp
   plus/PlusCommands.cpp
   plus/FpvCommands.cpp
-  plus/FpvCommands.hpp)
+  plus/FpvCommands.hpp
+  plus/PluginStore.cpp
+  plus/PluginStore.hpp
+  plus/Plugins.cpp
+  plus/Plugins.hpp
+  plus/MeshToSolid.cpp
+  plus/MeshToSolid.hpp)
 
 # Favorite Parameters (mitcad#2203, GitHub mitcad/Mitcad#547, app/COMMANDS.md
 # "Favorite Parameters"): the starred parameters' rows, the card's content with

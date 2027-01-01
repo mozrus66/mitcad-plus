@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "Ribbon.hpp"
+#include "../plus/PluginStore.hpp"
 #include "Diagnostics.hpp"
 #include "DisabledButtonMenu.hpp"
 #include "RibbonFit.hpp"
@@ -21,6 +22,9 @@
 #include <QCheckBox>
 #include <QContextMenuEvent>
 #include <QCoreApplication>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLocale>
 #include <QComboBox>
 #include <QCursor>
 #include <QDateTime>
@@ -238,6 +242,10 @@ int firstPageOfWorkspace(const QString& workspace) {
          : workspace == kSimulateWorkspace ? kSimStaticPage
                                            : kSolidPage;
 }
+QStringList pluginRibbonTabs();
+const QString& pluginTabName(int index);
+QString pluginTabCaption(const QString& key);
+
 // A page's tab by its internal name.
 const QString& tabName(int page) {
   switch (page) {
@@ -310,6 +318,13 @@ const QString& tabName(int page) {
   case kFpvPage:
     return kFpv;
   default:
+    if (page > kFpvPage) {
+      const QStringList tabs = pluginRibbonTabs();
+      const int index = page - kFpvPage - 1;
+      if (index >= 0 && index < tabs.size()) {
+        return pluginTabName(index);
+      }
+    }
     return kSolid;
   }
 }
@@ -398,6 +413,11 @@ int modelPage(const QString& tab) {
   }
   if (tab == kFpv) {
     return kFpvPage;
+  }
+  const QStringList pluginTabs = pluginRibbonTabs();
+  const int pluginIndex = pluginTabs.indexOf(tab);
+  if (pluginIndex >= 0) {
+    return kFpvPage + 1 + pluginIndex;
   }
   return kSolidPage;
 }
@@ -2606,6 +2626,51 @@ QString subgroupTitle(const QString& subgroup) {
   return QCoreApplication::translate("RibbonName", source.constData());
 }
 
+QStringList pluginRibbonTabs() {
+  QStringList tabs;
+  QString error;
+  for (const PluginInfo& plugin : loadPlugins(&error)) {
+    if (!plugin.enabled || plugin.builtin == QLatin1String("fpv") || plugin.ribbonTab.isEmpty()) {
+      continue;
+    }
+    if (!tabs.contains(plugin.ribbonTab)) {
+      tabs.append(plugin.ribbonTab);
+    }
+  }
+  return tabs;
+}
+
+const QString& pluginTabName(int index) {
+  static QString held;
+  const QStringList tabs = pluginRibbonTabs();
+  held = index >= 0 && index < tabs.size() ? tabs.at(index) : QString();
+  return held;
+}
+
+QString pluginTabCaption(const QString& key) {
+  if (key == QLatin1String("MESH2SOLID")) {
+    QString error;
+    for (const PluginInfo& plugin : loadPlugins(&error)) {
+      if (plugin.enabled && plugin.builtin == QLatin1String("mesh2solid")) {
+        if (QLocale().language() == QLocale::Russian && !plugin.nameRu.isEmpty()) {
+          return plugin.nameRu;
+        }
+        return plugin.name;
+      }
+    }
+  }
+  QString error;
+  for (const PluginInfo& plugin : loadPlugins(&error)) {
+    if (plugin.enabled && plugin.ribbonTab == key) {
+      if (QLocale().language() == QLocale::Russian && !plugin.ribbonTabNameRu.isEmpty()) {
+        return plugin.ribbonTabNameRu;
+      }
+      return plugin.ribbonTabName.isEmpty() ? plugin.name : plugin.ribbonTabName;
+    }
+  }
+  return {};
+}
+
 } // namespace
 
 bool hasRibbonCaption(const QString& tabOrGroup) {
@@ -2626,6 +2691,10 @@ bool hasRibbonCaption(const QString& tabOrGroup) {
 }
 
 QString displayName(const QString& key) {
+  const QString pluginCaption = pluginTabCaption(key);
+  if (!pluginCaption.isEmpty()) {
+    return pluginCaption;
+  }
   const QString name = captionKey(key);
   QStringList words = name.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
   for (QString& word : words) {
@@ -2928,6 +2997,17 @@ QStringList Ribbon::groups(const QString& tab) {
       keys.append(group.key);
     }
   }
+  if (keys.isEmpty()) {
+    QString error;
+    const CommandLayout plugins =
+        CommandLayout::fromJson(
+            QJsonObject{{QStringLiteral("tabs"), pluginLayoutTabs()}, {QStringLiteral("menus"), QJsonArray()}}, &error);
+    if (const LayoutTab* found = plugins.tab(tab)) {
+      for (const LayoutGroup& group : found->groups) {
+        keys.append(group.key);
+      }
+    }
+  }
   return keys;
 }
 
@@ -2996,6 +3076,12 @@ void Ribbon::resolveLayout() {
     const CommandDef* def = m_registry.find(id);
     return def != nullptr && m_registry.action(def->id) != nullptr ? def->id : QString();
   });
+  QString error;
+  const CommandLayout plugins = CommandLayout::fromJson(
+      QJsonObject{{QStringLiteral("tabs"), pluginLayoutTabs()}, {QStringLiteral("menus"), QJsonArray()}}, &error);
+  for (const LayoutTab& tab : plugins.tabs) {
+    m_fullLayout.tabs.push_back(tab);
+  }
   m_layout = m_fullLayout.forSpace(m_space);
 }
 
@@ -3150,8 +3236,12 @@ void Ribbon::createPages() {
   m_pages->addWidget(createPage(kMakeSaw));
   // And the Loudspeaker study's (mitcad#7998).
   m_pages->addWidget(createPage(kSimLoudspeaker));
-  // MitCad Plus: the FPV and print helpers.
+  // MitCad Plus: the FPV page stays built; the tab shows only while the
+  // FPV plugin is enabled. Other plugin tabs follow it.
   m_pages->addWidget(createPage(kFpv));
+  for (const QString& tab : pluginRibbonTabs()) {
+    m_pages->addWidget(createPage(tab));
+  }
 }
 
 void Ribbon::rebuild() {
@@ -3223,7 +3313,7 @@ QStringList Ribbon::modelTabOrder() const {
   // MAKE_PRINT, MAKE_LASER and MAKE_CNC (mitcad#1049, the owner
   // 18.11.2026) and MANAGE (mitcad#1975) in the layout's order; SKETCH
   // comes after them while sketching, a drawing's tab alone.
-  static const QStringList model = {kStart,      kSolid,         kFpv,             kSurface,          kMesh,        kSheetParts,
+  static const QStringList model = {kStart,      kSolid,         kSurface,          kMesh,        kSheetParts,
                                     kAssembly,   kBuild,         kSimStatic,        kSimModal,    kSimBuckling,
                                     kSimThermal, kSimThermalStress, kSimNonlinear,  kSimFatigue,
                                     kSimDrop,    kSimVibration,  kSimTopology,      kSimPrintStrength,
@@ -3243,6 +3333,15 @@ QStringList Ribbon::modelTabOrder() const {
   for (const QString& key : model) {
     if (!order.contains(key) && !hidden.contains(key)) {
       order.append(key);
+    }
+  }
+  if (pluginEnabled(QStringLiteral("fpv")) && !order.contains(kFpv) && !hidden.contains(kFpv)) {
+    const int solid = order.indexOf(kSolid);
+    order.insert(solid < 0 ? order.size() : solid + 1, kFpv);
+  }
+  for (const QString& tab : pluginRibbonTabs()) {
+    if (!order.contains(tab) && !hidden.contains(tab)) {
+      order.append(tab);
     }
   }
   return order;
@@ -3319,7 +3418,7 @@ void Ribbon::addModelTabs() {
 
 QStringList Ribbon::hideableTabs() {
   return unfinished::withoutHiddenTabs({
-          kSolid,        kFpv,             kSurface,          kMesh,         kSheetParts,  kAssembly,  kBuild,
+          kSolid,        kSurface,          kMesh,         kSheetParts,  kAssembly,  kBuild,
           kSimStatic,    kSimModal,         kSimBuckling,  kSimThermal,  kSimThermalStress,
           kSimNonlinear, kSimFatigue,       kSimDrop,      kSimVibration, kSimTopology, kSimPrintStrength,
           kSimAerodynamics, kSimPropeller,  kSimPump,      kSimAirflow,  kSimLoudspeaker, kMakePrint, kMakeLaser, kMakeSaw,
@@ -6614,7 +6713,7 @@ QString Ribbon::workspaceOfTab(const QString& tab) {
     return kSimulateWorkspace;
   }
   if (tab == kSolid || tab == kFpv || tab == kSurface || tab == kMesh || tab == kSheetParts || tab == kAssembly ||
-      tab == kBuild || tab == kManage) {
+      tab == kBuild || tab == kManage || pluginRibbonTabs().contains(tab)) {
     return kDesignWorkspace;
   }
   return QString();

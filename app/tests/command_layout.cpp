@@ -134,7 +134,7 @@ void shippedDefaultTests() {
   // workspace's study types after Build (mitcad#1335, mitcad#5712); a
   // drawing's Model tab's DRAFTING after CUT SHEET (mitcad#5348), its
   // SKETCH MODE after it (mitcad#5926).
-  CHECK(tabs == (QStringList{QStringLiteral("START"), QStringLiteral("SOLID"), QStringLiteral("FPV"), QStringLiteral("SURFACE"),
+  CHECK(tabs == (QStringList{QStringLiteral("START"), QStringLiteral("SOLID"), QStringLiteral("SURFACE"),
                              QStringLiteral("MESH"), QStringLiteral("SHEET PARTS"), QStringLiteral("ASSEMBLY"), QStringLiteral("BUILD"),
                              QStringLiteral("SIMULATE_STATIC"), QStringLiteral("SIMULATE_MODAL"),
                              QStringLiteral("SIMULATE_BUCKLING"), QStringLiteral("SIMULATE_THERMAL"),

@@ -1,0 +1,21 @@
+{
+  "id": "mitcad-plus-mesh2solid",
+  "name": "Mesh to Solid",
+  "name_ru": "Сетка в тело",
+  "version": "1.0.0",
+  "author": "MitCad Plus",
+  "description": "Repairs an STL, OBJ or 3MF mesh and converts it to a watertight solid.",
+  "description_ru": "Исправляет сетку STL, OBJ или 3MF и превращает её в замкнутое твёрдое тело.",
+  "min_app_version": "0.99.0",
+  "builtin": "mesh2solid",
+  "commands": [
+    {
+      "id": "plugin.mesh2solid.convert",
+      "name": "Mesh to Solid",
+      "name_ru": "Сетка в тело",
+      "tooltip": "Repairs a mesh and converts it to a solid body",
+      "tooltip_ru": "Исправляет сетку и превращает её в твёрдое тело",
+      "native": "mesh_to_solid"
+    }
+  ]
+}

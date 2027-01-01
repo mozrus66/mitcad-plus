@@ -1,0 +1,12 @@
+[
+  {"comment": "Mesh to Solid: a cylinder mesh converts to an analytic solid with fewer faces than triangles."},
+  {"cmd": "add_feature", "def": {"type": "cylinder", "plane": "xy", "diameter": 20, "height": 12, "operation": "new_body"}},
+  {"cmd": "export", "path": "cylinder.stl", "bodies": ["F1.b0"]},
+  {"cmd": "import_file", "path": "cylinder.stl"},
+  {"expect": {"feature": "Base1", "status": "ok", "body": "F2.b0", "faces": 1}},
+  {"expect": {"query": {"query": "mesh_stats", "body": "F2.b0"}, "result": {"closed": true}}},
+  {"cmd": "add_feature", "def": {"type": "mesh_convert", "body": "F2.b0", "tolerance": 0.05}},
+  {"expect": {"feature": "ConvertMesh1", "status": "ok"}},
+  {"expect": {"body": "F2.b0", "faces": 3, "tolerance": 0.05}},
+  {"expect": {"body": "F2.b0", "volume": 3769.911, "tolerance": 1}}
+]

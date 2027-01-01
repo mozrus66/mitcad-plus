@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 # mitcad-cli: the model and the kernel without the user interface.
-add_executable(mitcad-cli main.cpp library.cpp library.hpp projects.cpp projects.hpp)
+add_executable(mitcad-cli main.cpp library.cpp library.hpp projects.cpp projects.hpp
+  plugin.cpp plugin.hpp
+  "${PROJECT_SOURCE_DIR}/app/plus/PluginStore.cpp" "${PROJECT_SOURCE_DIR}/app/plus/PluginStore.hpp")
 # Paths and arguments as UTF-8 on Windows too (cmake/Utf8CodePage.cmake).
 mitcad_utf8_code_page(mitcad-cli)
 target_link_libraries(mitcad-cli PRIVATE mitcad_ffi mitcad_geometry mitcad_geometry_io mitcad_warnings)
@@ -1689,6 +1691,17 @@ if(BUILD_TESTING)
   file(MAKE_DIRECTORY "${mesh_tools}")
   add_test(NAME cli.mesh_tools COMMAND mitcad-cli run "${scripts}/mesh_tools.json")
   set_tests_properties(cli.mesh_tools PROPERTIES WORKING_DIRECTORY "${mesh_tools}")
+endif()
+
+# Mesh to Solid plugin checks: a cube becomes 6 faces, a cylinder an
+# analytic solid, a printed block with a hole a closed solid.
+if(BUILD_TESTING)
+  foreach(mesh2solid cube cylinder print)
+    set(mesh2solid_dir "${CMAKE_CURRENT_BINARY_DIR}/mesh2solid-${mesh2solid}")
+    file(MAKE_DIRECTORY "${mesh2solid_dir}")
+    add_test(NAME cli.mesh2solid_${mesh2solid} COMMAND mitcad-cli run "${scripts}/mesh2solid_${mesh2solid}.json")
+    set_tests_properties(cli.mesh2solid_${mesh2solid} PROPERTIES WORKING_DIRECTORY "${mesh2solid_dir}")
+  endforeach()
 endif()
 
 # Wrap (mitcad#473): Extrude's wrap onto a rod as an emboss, raised and

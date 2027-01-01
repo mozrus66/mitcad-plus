@@ -53185,6 +53185,114 @@ Kept together, the components get: %2</source>
         <source>the web viewer's %1 has overlapping placeholders</source>
         <translation>%1 веб-просмотрщика имеет перекрывающиеся заполнители</translation>
     </message>
+    <message>
+        <source>Plugins: %1</source>
+        <translation>Плагины: %1</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>Плагины</translation>
+    </message>
+    <message>
+        <source>enabled</source>
+        <translation>включён</translation>
+    </message>
+    <message>
+        <source>disabled</source>
+        <translation>выключен</translation>
+    </message>
+    <message>
+        <source>No plugins are installed. Install a plugin from a .zip or a folder.</source>
+        <translation>Плагины не установлены. Установите плагин из .zip или папки.</translation>
+    </message>
+    <message>
+        <source>Install from Zip…</source>
+        <translation>Установить из zip…</translation>
+    </message>
+    <message>
+        <source>Install from Folder…</source>
+        <translation>Установить из папки…</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Disable</source>
+        <translation>Выключить</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Restart MitCad Plus to apply the plugin change.</source>
+        <translation>Перезапустите MitCad Plus, чтобы применить изменение плагина.</translation>
+    </message>
+    <message>
+        <source>Install Plugin</source>
+        <translation>Установить плагин</translation>
+    </message>
+    <message>
+        <source>Plugin zip (*.zip)</source>
+        <translation>Zip плагина (*.zip)</translation>
+    </message>
+    <message>
+        <source>Mesh to Solid</source>
+        <translation>Сетка в тело</translation>
+    </message>
+    <message>
+        <source>Repairs a mesh and converts it to a solid body</source>
+        <translation>Исправляет сетку и превращает её в твёрдое тело</translation>
+    </message>
+    <message>
+        <source>Select a mesh body to convert.</source>
+        <translation>Выберите сетчатое тело для преобразования.</translation>
+    </message>
+    <message>
+        <source> deg</source>
+        <translation> град</translation>
+    </message>
+    <message>
+        <source>Recognize cylinders, cones and spheres</source>
+        <translation>Распознавать цилиндры, конусы и сферы</translation>
+    </message>
+    <message>
+        <source>Mesh: %1 triangles, %2 open edges, %3 non-manifold edges, %4 holes.</source>
+        <translation>Сетка: треугольников %1, открытых рёбер %2, рёбер не-многообразия %3, отверстий %4.</translation>
+    </message>
+    <message>
+        <source>Merge angle</source>
+        <translation>Угол объединения</translation>
+    </message>
+    <message>
+        <source>Warn above triangle count</source>
+        <translation>Предупреждать при числе треугольников больше</translation>
+    </message>
+    <message>
+        <source>This mesh has %1 triangles, more than the warning limit %2. Convert it anyway?</source>
+        <translation>В сетке %1 треугольников, больше предела %2. Всё равно преобразовать?</translation>
+    </message>
+    <message>
+        <source>Converting mesh…</source>
+        <translation>Преобразование сетки…</translation>
+    </message>
+    <message>
+        <source>Mesh repair failed.</source>
+        <translation>Не удалось исправить сетку.</translation>
+    </message>
+    <message>
+        <source>The mesh could not be converted to a solid.</source>
+        <translation>Сетку не удалось превратить в твёрдое тело.</translation>
+    </message>
+    <message>
+        <source>Preview shows the converted solid. OK keeps it; Cancel takes it back.</source>
+        <translation>Просмотр показывает преобразованное тело. OK сохраняет его, Отмена возвращает назад.</translation>
+    </message>
+    <message>
+        <source>Converted the mesh to a solid. Undo takes the repair and the conversion back.</source>
+        <translation>Сетка преобразована в тело. Отмена возвращает исправление и преобразование.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -54855,6 +54963,10 @@ Kept together, the components get: %2</source>
     <message>
         <source>Defeature</source>
         <translation>Упростить</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>Плагины</translation>
     </message>
     <message>
         <source>Dogbone</source>
@@ -96053,6 +96165,18 @@ Inserts the saved design.</source>
     <message>
         <source>Save Cmd</source>
         <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Plugins…</source>
+        <translation>Плагины…</translation>
+    </message>
+    <message>
+        <source>Installs, enables and removes plugins</source>
+        <translation>Устанавливает, включает и удаляет плагины</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>Плагины</translation>
     </message>
     <message>
         <source>Select one planar face.</source>

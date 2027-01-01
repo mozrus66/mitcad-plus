@@ -48,6 +48,7 @@
 #include "gltf.hpp"
 // Export Drawing Pack without a window (mitcad#3493).
 #include "pack.hpp"
+#include "plugin.hpp"
 // A DXF file's 2D content converted to a design (mitcad#4751).
 #include "drafting.hpp"
 // A mixed installation at start-up (mitcad#1454).
@@ -67,6 +68,9 @@ const char* const kUsage = R"(usage:
   mitcad-cli --version
       Prints MitCad's version ("mitcad-cli <version>"). In the Linux
       AppImage, `MitCad.AppImage cli <arguments>` runs mitcad-cli.
+  mitcad-cli plugin install <plugin.zip|folder>
+  mitcad-cli plugin list
+      Installs or lists MitCad Plus plugins.
   mitcad-cli --experimental <command> ...
       Runs a command with the features that are not finished yet;
       mitcad-cli --experimental --help tells what they add.
@@ -2233,6 +2237,9 @@ int run(int argc, char* argv[]) {
       return lock(args);
     }
     // Component libraries and parts lists (mitcad#64, mitcad#63).
+    if (mode == "plugin") {
+      return mitcad::cli::plugin_command(args);
+    }
     if (mode == "library") {
       return mitcad::cli::library(args);
     }
