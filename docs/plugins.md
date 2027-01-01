@@ -46,7 +46,7 @@ Each plugin folder contains `plugin.json`:
 
 The FPV and print helpers are the optional plugin `mitcad-plus-fpv`. Its manifest sets `"builtin": "fpv"`. Installing and enabling that plugin shows the FPV and print tab. Designs made with those helpers store ordinary timeline features, so they still open when the plugin is not installed.
 
-A command may set `"native"` instead of `steps`. The app then runs a built-in geometry operation. `mesh_to_solid` is the Mesh to Solid plugin: it repairs the selected mesh, converts it to a solid, and can recognize a cylinder, cone or sphere when the mesh is a straight extrusion or fits that analytic conversion. Faceted conversion merges coplanar triangles and is the fallback. The dialog sets the tolerance, merge angle, analytic recognition and a triangle-count warning, and shows a preview.
+A command may set `"native"` instead of `steps`. The app then runs a built-in geometry operation. `mesh_to_solid` is the Mesh to Solid plugin: it repairs the selected mesh, then fits a sphere, cylinder or cone when every mesh point lies within the tolerance of that surface, and otherwise converts the mesh to a solid. Faceted conversion merges coplanar triangles and is the fallback. The dialog sets the tolerance, merge angle, analytic recognition and a triangle-count warning, and shows a preview.
 
 ## Command line
 

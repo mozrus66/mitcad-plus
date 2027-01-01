@@ -442,7 +442,7 @@ jobs:
             $listed = & .\mitcad-cli.exe plugin list
             Write-Host $listed
             if ($listed -notmatch 'mitcad-plus-mesh2solid') { throw "mesh plugin was not installed: $listed" }
-            foreach ($meshTest in @('mesh2solid_cube.json', 'mesh2solid_cylinder.json', 'mesh2solid_print.json')) {
+            foreach ($meshTest in @('mesh2solid_cube.json', 'mesh2solid_cylinder.json', 'mesh2solid_print.json', 'mesh2solid_sphere.json', 'mesh2solid_cone.json')) {
               $meshScript = Join-Path $env:GITHUB_WORKSPACE "tools\cli\tests\$meshTest"
               & .\mitcad-cli.exe run $meshScript
               if ($LASTEXITCODE -ne 0) { throw "$meshTest failed ($LASTEXITCODE)" }

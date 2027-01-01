@@ -8,10 +8,13 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <cmath>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QVector>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -42,6 +45,192 @@ QString selectedMesh(const MainWindow& window) {
 
 QJsonObject addFeature(const QJsonObject& def) {
   return QJsonObject{{QStringLiteral("cmd"), QStringLiteral("add_feature")}, {QStringLiteral("def"), def}};
+}
+
+struct Point {
+  double x = 0;
+  double y = 0;
+  double z = 0;
+};
+
+QVector<Point> meshPoints(MainWindow* window, const QString& body, int triangles) {
+  QJsonArray numbers;
+  for (int i = 0; i < triangles; ++i) {
+    numbers.append(i);
+  }
+  QJsonValue answer = window->query({{QStringLiteral("query"), QStringLiteral("mesh_triangles")},
+                                     {QStringLiteral("body"), body},
+                                     {QStringLiteral("triangles"), numbers}});
+  QJsonArray list = answer.toObject().value(QStringLiteral("triangles")).toArray();
+  if (list.isEmpty() && triangles > 0) {
+    numbers = QJsonArray();
+    for (int i = 1; i <= triangles; ++i) {
+      numbers.append(i);
+    }
+    answer = window->query({{QStringLiteral("query"), QStringLiteral("mesh_triangles")},
+                            {QStringLiteral("body"), body},
+                            {QStringLiteral("triangles"), numbers}});
+    list = answer.toObject().value(QStringLiteral("triangles")).toArray();
+  }
+  QVector<Point> points;
+  for (const QJsonValue& item : list) {
+    for (const QJsonValue& corner : item.toObject().value(QStringLiteral("corners")).toArray()) {
+      const QJsonArray xyz = corner.toArray();
+      if (xyz.size() >= 3) {
+        points.append(Point{xyz.at(0).toDouble(), xyz.at(1).toDouble(), xyz.at(2).toDouble()});
+      }
+    }
+  }
+  return points;
+}
+
+bool fitSphere(const QVector<Point>& points, double tolerance, Point* center, double* radius) {
+  if (points.size() < 12) {
+    return false;
+  }
+  Point sum;
+  for (const Point& point : points) {
+    sum.x += point.x;
+    sum.y += point.y;
+    sum.z += point.z;
+  }
+  center->x = sum.x / points.size();
+  center->y = sum.y / points.size();
+  center->z = sum.z / points.size();
+  double total = 0;
+  for (const Point& point : points) {
+    total += std::hypot(point.x - center->x, point.y - center->y, point.z - center->z);
+  }
+  *radius = total / points.size();
+  if (*radius <= tolerance) {
+    return false;
+  }
+  for (const Point& point : points) {
+    const double distance = std::hypot(point.x - center->x, point.y - center->y, point.z - center->z);
+    if (std::abs(distance - *radius) > tolerance) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool fitCylinderOrCone(const QVector<Point>& points, double tolerance, bool cone, Point* origin, double* radius,
+                       double* topRadius, double* height) {
+  if (points.size() < 12) {
+    return false;
+  }
+  double zMin = points.first().z;
+  double zMax = points.first().z;
+  for (const Point& point : points) {
+    zMin = std::min(zMin, point.z);
+    zMax = std::max(zMax, point.z);
+  }
+  *height = zMax - zMin;
+  if (*height <= tolerance) {
+    return false;
+  }
+  double cx = 0;
+  double cy = 0;
+  for (const Point& point : points) {
+    cx += point.x;
+    cy += point.y;
+  }
+  cx /= points.size();
+  cy /= points.size();
+  origin->x = cx;
+  origin->y = cy;
+  origin->z = zMin;
+  auto radiusAt = [&](double z) {
+    double total = 0;
+    int count = 0;
+    for (const Point& point : points) {
+      if (std::abs(point.z - z) <= std::max(tolerance, *height * 0.02)) {
+        total += std::hypot(point.x - cx, point.y - cy);
+        ++count;
+      }
+    }
+    return count == 0 ? -1.0 : total / count;
+  };
+  const double bottom = radiusAt(zMin);
+  const double top = radiusAt(zMax);
+  if (bottom <= tolerance || top < 0) {
+    return false;
+  }
+  if (!cone && std::abs(bottom - top) > tolerance) {
+    return false;
+  }
+  if (cone && std::abs(bottom - top) <= tolerance) {
+    return false;
+  }
+  *radius = bottom;
+  *topRadius = cone ? top : bottom;
+  for (const Point& point : points) {
+    const double t = (point.z - zMin) / *height;
+    const double expected = *radius + (*topRadius - *radius) * t;
+    const double radial = std::hypot(point.x - cx, point.y - cy);
+    const bool onCap = std::abs(point.z - zMin) <= tolerance || std::abs(point.z - zMax) <= tolerance;
+    if (onCap) {
+      if (radial > expected + tolerance) {
+        return false;
+      }
+    } else if (std::abs(radial - expected) > tolerance) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool createRecognizedSolid(MainWindow* window, const QString& meshBody, double tolerance) {
+  const QJsonObject stats = window->query({{QStringLiteral("query"), QStringLiteral("mesh_stats")},
+                                           {QStringLiteral("body"), meshBody}})
+                                .toObject();
+  const QVector<Point> points = meshPoints(window, meshBody, stats.value(QStringLiteral("triangles")).toInt());
+  QJsonObject def;
+  Point center;
+  double radius = 0;
+  double topRadius = 0;
+  double height = 0;
+  if (fitSphere(points, tolerance, &center, &radius)) {
+    def = QJsonObject{{QStringLiteral("type"), QStringLiteral("sphere")},
+                      {QStringLiteral("plane"),
+                       QJsonObject{{QStringLiteral("origin"), QJsonArray{center.x, center.y, center.z - radius}},
+                                   {QStringLiteral("normal"), QJsonArray{0, 0, 1}},
+                                   {QStringLiteral("x_axis"), QJsonArray{1, 0, 0}}}},
+                      {QStringLiteral("center"), QJsonArray{0, 0}},
+                      {QStringLiteral("diameter"), radius * 2},
+                      {QStringLiteral("operation"), QStringLiteral("new_body")}};
+  } else if (fitCylinderOrCone(points, tolerance, false, &center, &radius, &topRadius, &height)) {
+    def = QJsonObject{{QStringLiteral("type"), QStringLiteral("cylinder")},
+                      {QStringLiteral("plane"),
+                       QJsonObject{{QStringLiteral("origin"), QJsonArray{center.x, center.y, center.z}},
+                                   {QStringLiteral("normal"), QJsonArray{0, 0, 1}},
+                                   {QStringLiteral("x_axis"), QJsonArray{1, 0, 0}}}},
+                      {QStringLiteral("center"), QJsonArray{0, 0}},
+                      {QStringLiteral("diameter"), radius * 2},
+                      {QStringLiteral("height"), height},
+                      {QStringLiteral("operation"), QStringLiteral("new_body")}};
+  } else if (fitCylinderOrCone(points, tolerance, true, &center, &radius, &topRadius, &height)) {
+    def = QJsonObject{{QStringLiteral("type"), QStringLiteral("cone")},
+                      {QStringLiteral("plane"),
+                       QJsonObject{{QStringLiteral("origin"), QJsonArray{center.x, center.y, center.z}},
+                                   {QStringLiteral("normal"), QJsonArray{0, 0, 1}},
+                                   {QStringLiteral("x_axis"), QJsonArray{1, 0, 0}}}},
+                      {QStringLiteral("center"), QJsonArray{0, 0}},
+                      {QStringLiteral("radius"), radius},
+                      {QStringLiteral("top_radius"), topRadius},
+                      {QStringLiteral("height"), height},
+                      {QStringLiteral("operation"), QStringLiteral("new_body")}};
+  } else {
+    return false;
+  }
+  QJsonObject result;
+  if (!window->runModelCommand(addFeature(def), &result)) {
+    return false;
+  }
+  window->runModelCommand({{QStringLiteral("cmd"), QStringLiteral("set_body_visible")},
+                           {QStringLiteral("uid"), meshBody},
+                           {QStringLiteral("visible"), false}});
+  return true;
 }
 
 } // namespace
@@ -166,7 +355,10 @@ void runMeshToSolid(MainWindow* window) {
                            {QStringLiteral("body"), repairedBody},
                            {QStringLiteral("tolerance"), tolerance->value()}};
     bool converted = false;
-    if (analytic->isChecked()) {
+    if (analytic->isChecked() && createRecognizedSolid(window, repairedBody, tolerance->value())) {
+      converted = true;
+    }
+    if (!converted && analytic->isChecked()) {
       QJsonObject analyticResult;
       if (window->runModelCommand(addFeature(convertDef), &analyticResult)) {
         converted = true;

@@ -1696,7 +1696,7 @@ endif()
 # Mesh to Solid plugin checks: a cube becomes 6 faces, a cylinder an
 # analytic solid, a printed block with a hole a closed solid.
 if(BUILD_TESTING)
-  foreach(mesh2solid cube cylinder print)
+  foreach(mesh2solid cube cylinder print sphere cone)
     set(mesh2solid_dir "${CMAKE_CURRENT_BINARY_DIR}/mesh2solid-${mesh2solid}")
     file(MAKE_DIRECTORY "${mesh2solid_dir}")
     add_test(NAME cli.mesh2solid_${mesh2solid} COMMAND mitcad-cli run "${scripts}/mesh2solid_${mesh2solid}.json")

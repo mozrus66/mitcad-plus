@@ -15,5 +15,6 @@
     "mode": "faceted", "angle": "5 deg"}},
   {"expect": {"feature": "ConvertMesh1", "status": "ok"}},
   {"expect": {"body": "F5.b0", "volume_kept": "designed", "tolerance": 0.05}},
-  {"expect": {"query": {"query": "mesh_stats", "body": "F3.b0"}, "result": {"closed": true}}}
+  {"expect": {"query": {"query": "mesh_stats", "body": "F3.b0"}, "result": {"closed": true}}},
+  {"expect": {"body": "F5.b0", "min_face_area": 0.000001}}
 ]
