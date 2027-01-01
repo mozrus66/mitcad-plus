@@ -17745,7 +17745,7 @@ const char* const kModelMessageTemplates[] = {
     QT_TRANSLATE_NOOP("ModelMessage", "an angle between curves other than lines"),
     QT_TRANSLATE_NOOP("ModelMessage", "an angle between two directions must be greater than 0° and less than 180°; make them parallel instead"),
     QT_TRANSLATE_NOOP("ModelMessage", "an angle cannot change two normals bound to the sketch's planes"),
-    QT_TRANSLATE_NOOP("ModelMessage", "an angle is Faceted solid's (mode faceted); the analytic conversion has none"),
+    QT_TRANSLATE_NOOP("ModelMessage", "an angle is for Faceted solid or Reconstruct; the analytic conversion has none"),
     QT_TRANSLATE_NOOP("ModelMessage", "an angle is between two straight edges"),
     QT_TRANSLATE_NOOP("ModelMessage", "an angle is between two straight edges: a curved edge has no straight line to measure it on"),
     QT_TRANSLATE_NOOP("ModelMessage", "an angle is between two straight lines that are not parallel"),

@@ -1,0 +1,10 @@
+[
+  {"comment": "Reconstruct: a cylinder mesh becomes a solid of a cylindrical wall and two caps."},
+  {"cmd": "add_feature", "def": {"type": "cylinder", "plane": "xy", "diameter": 20, "height": 12, "operation": "new_body"}},
+  {"cmd": "export", "path": "cylinder.stl", "bodies": ["F1.b0"]},
+  {"cmd": "import_file", "path": "cylinder.stl"},
+  {"expect": {"query": {"query": "mesh_stats", "body": "F2.b0"}, "result": {"closed": true}}},
+  {"cmd": "add_feature", "def": {"type": "mesh_convert", "body": "F2.b0", "mode": "reconstruct", "tolerance": 0.05, "angle": "8 deg"}},
+  {"expect": {"feature": "ConvertMesh1", "status": "ok"}},
+  {"expect": {"body": "F3.b0", "volume": 3769.911, "tolerance": 0.02}}
+]

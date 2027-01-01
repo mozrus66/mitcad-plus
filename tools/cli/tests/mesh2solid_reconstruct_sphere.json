@@ -1,0 +1,10 @@
+[
+  {"comment": "Reconstruct: a sphere mesh becomes a solid of spherical faces."},
+  {"cmd": "add_feature", "def": {"type": "sphere", "plane": "xy", "center": [0, 0], "diameter": 20, "operation": "new_body"}},
+  {"cmd": "export", "path": "sphere.stl", "bodies": ["F1.b0"]},
+  {"cmd": "import_file", "path": "sphere.stl"},
+  {"expect": {"query": {"query": "mesh_stats", "body": "F2.b0"}, "result": {"closed": true}}},
+  {"cmd": "add_feature", "def": {"type": "mesh_convert", "body": "F2.b0", "mode": "reconstruct", "tolerance": 0.08, "angle": "8 deg"}},
+  {"expect": {"feature": "ConvertMesh1", "status": "ok"}},
+  {"expect": {"body": "F3.b0", "volume": 4188.79, "tolerance": 0.02}}
+]
