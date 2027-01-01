@@ -3363,11 +3363,8 @@ target_sources(mitcad PRIVATE commands/CellGridCommands.cpp)
 # are read by the unit test macro_recorder.
 target_sources(mitcad PRIVATE framework/MacroRecorder.cpp framework/MacroRecorder.hpp files/MainWindowScripts.cpp)
 
-# MitCad Plus: transform gizmo, user commands, sketch on a face, knife,
-# cleanup and SVG export.
+# MitCad Plus: user commands, sketch on a face, knife, cleanup and SVG export.
 target_sources(mitcad PRIVATE
-  plus/TransformGizmo.cpp
-  plus/TransformGizmo.hpp
   plus/UserCommands.cpp
   plus/UserCommands.hpp
   plus/PlusCommands.cpp

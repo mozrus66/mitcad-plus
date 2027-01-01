@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// MitCad Plus commands: the transform gizmo, quick sketch on a face, the
-// knife, cleanup of imported bodies, SVG export of a sketch, and user
-// commands saved from macros.
+// MitCad Plus commands: quick sketch on a face, the knife, cleanup of
+// imported bodies, SVG export of a sketch, and user commands saved from
+// macros.
 #include "../MainWindow.hpp"
 
 #include <QFileDialog>
@@ -16,7 +16,6 @@
 #include "../framework/DocumentSession.hpp"
 #include "../framework/Selection.hpp"
 #include "FpvCommands.hpp"
-#include "TransformGizmo.hpp"
 #include "UserCommands.hpp"
 
 namespace mitcad {
@@ -57,44 +56,6 @@ QString selectedSketch(const MainWindow& window) {
 } // namespace
 
 void MainWindow::registerPlusCommands() {
-  m_gizmo = new TransformGizmo(this, m_viewer);
-
-  CommandDef gizmo = actionDef("solid.transform_gizmo", tr("Transform Gizmo"), "move",
-                               tr("Shows move, rotate and scale handles on the selection"),
-                               [this] { refreshTransformGizmo(); });
-  gizmo.keywords = {QStringLiteral("gizmo"), QStringLiteral("move"), QStringLiteral("rotate"),
-                    QStringLiteral("scale")};
-  gizmo.shortLabel = tr("Gizmo");
-  m_registry->add(gizmo);
-
-  CommandDef world = actionDef("solid.transform_world_axes", tr("World Axes"), "move",
-                               tr("Turns the transform gizmo between the face and the world axes"),
-                               [this] {
-                                 if (m_gizmo != nullptr) {
-                                   m_gizmo->toggleWorldAxes();
-                                 }
-                               });
-  world.shortLabel = tr("World Axes");
-  m_registry->add(world);
-
-  CommandDef pivot = actionDef("solid.transform_pivot", tr("Move Pivot"), "move",
-                               tr("The next click places the transform pivot"), [this] {
-                                 if (m_gizmo != nullptr) {
-                                   m_gizmo->beginPivotPick();
-                                 }
-                               });
-  pivot.shortLabel = tr("Pivot");
-  m_registry->add(pivot);
-
-  CommandDef values = actionDef("solid.transform_values", tr("Transform Values…"), "move",
-                                tr("Types the move, rotation and scale"), [this] {
-                                  if (m_gizmo != nullptr) {
-                                    m_gizmo->editValues();
-                                  }
-                                });
-  values.shortLabel = tr("Values");
-  m_registry->add(values);
-
   CommandDef quick = actionDef("sketch.quick_on_face", tr("Sketch on Face"), "sketch",
                                tr("Makes the selected face the sketch plane and starts a line"), [this] {
                                  quickSketchOnFace();
@@ -199,12 +160,6 @@ void MainWindow::registerPlusCommands() {
 
   registerUserCommands(this);
   registerFpvCommands(this);
-}
-
-void MainWindow::refreshTransformGizmo() {
-  if (m_gizmo != nullptr) {
-    m_gizmo->refresh();
-  }
 }
 
 void MainWindow::quickSketchOnFace() {

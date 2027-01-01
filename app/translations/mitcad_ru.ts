@@ -54857,22 +54857,6 @@ Kept together, the components get: %2</source>
         <translation>Упростить</translation>
     </message>
     <message>
-        <source>Gizmo</source>
-        <translation>Манипул.</translation>
-    </message>
-    <message>
-        <source>Pivot</source>
-        <translation>Центр вращ.</translation>
-    </message>
-    <message>
-        <source>Values</source>
-        <translation>Значения</translation>
-    </message>
-    <message>
-        <source>World Axes</source>
-        <translation>Мир. оси</translation>
-    </message>
-    <message>
         <source>Dogbone</source>
         <translation>Разгрузка</translation>
     </message>
@@ -95967,50 +95951,6 @@ Inserts the saved design.</source>
         </translation>
     </message>
     <message>
-        <source>Transform Gizmo</source>
-        <translation>Манипулятор преобразования</translation>
-    </message>
-    <message>
-        <source>Shows move, rotate and scale handles on the selection</source>
-        <translation>Показывает ручки перемещения, поворота и масштаба на выборе</translation>
-    </message>
-    <message>
-        <source>Gizmo</source>
-        <translation>Манипулятор</translation>
-    </message>
-    <message>
-        <source>World Axes</source>
-        <translation>Мировые оси</translation>
-    </message>
-    <message>
-        <source>Turns the transform gizmo between the face and the world axes</source>
-        <translation>Переключает манипулятор между осями грани и мировыми осями</translation>
-    </message>
-    <message>
-        <source>Move Pivot</source>
-        <translation>Переместить опорную точку</translation>
-    </message>
-    <message>
-        <source>The next click places the transform pivot</source>
-        <translation>Следующий щелчок ставит опорную точку преобразования</translation>
-    </message>
-    <message>
-        <source>Pivot</source>
-        <translation>Опорная точка</translation>
-    </message>
-    <message>
-        <source>Transform Values…</source>
-        <translation>Значения преобразования…</translation>
-    </message>
-    <message>
-        <source>Types the move, rotation and scale</source>
-        <translation>Задаёт перемещение, поворот и масштаб</translation>
-    </message>
-    <message>
-        <source>Values</source>
-        <translation>Значения</translation>
-    </message>
-    <message>
         <source>Sketch on Face</source>
         <translation>Эскиз на грани</translation>
     </message>
@@ -117372,57 +117312,6 @@ Do you want to replace those changes with yours?</source>
     <message>
         <source>Edited</source>
         <translation>Отредактировано</translation>
-    </message>
-</context>
-<context>
-    <name>mitcad::TransformGizmo</name>
-    <message>
-        <source>Transform</source>
-        <translation>Преобразование</translation>
-    </message>
-    <message>
-        <source>Transform: the move could not be applied.</source>
-        <translation>Преобразование: перемещение не удалось применить.</translation>
-    </message>
-    <message>
-        <source>Select a body, a face or an edge to transform.</source>
-        <translation>Выберите тело, грань или ребро для преобразования.</translation>
-    </message>
-    <message>
-        <source> mm</source>
-        <translation>мм</translation>
-    </message>
-    <message>
-        <source> deg</source>
-        <translation>град</translation>
-    </message>
-    <message>
-        <source>Move X</source>
-        <translation>Перемещение X</translation>
-    </message>
-    <message>
-        <source>Move Y</source>
-        <translation>Перемещение Y</translation>
-    </message>
-    <message>
-        <source>Move Z</source>
-        <translation>Перемещение Z</translation>
-    </message>
-    <message>
-        <source>Rotate X</source>
-        <translation>Поворот X</translation>
-    </message>
-    <message>
-        <source>Rotate Y</source>
-        <translation>Поворот Y</translation>
-    </message>
-    <message>
-        <source>Rotate Z</source>
-        <translation>Поворот Z</translation>
-    </message>
-    <message>
-        <source>Scale</source>
-        <translation>Масштаб</translation>
     </message>
 </context>
 <context>

@@ -135,7 +135,6 @@ struct ReportPicture;
 } // namespace simulate
 
 class CommandRegistry;
-class TransformGizmo;
 class WindowManager;
 
 // Whether a menu's or a submenu's key in the layout ("FILE", "STANDARD
@@ -489,7 +488,7 @@ public:
   // The 3D mouse (mitcad#951): the test driver injects its input here.
   SpaceMouseController* spaceMouse() const { return m_spaceMouse; }
   DocumentSession& documentSession() const { return *m_documentSession; }
-  // MitCad Plus: the gizmo, user commands and the other plus commands.
+  // MitCad Plus: user commands and the other plus commands.
   CommandRegistry* commands() const { return m_registry; }
   DocumentSession::Mode documentMode() const { return m_mode; }
   void undoLastChange() { undo(); }
@@ -1195,7 +1194,6 @@ protected:
 
 private:
   friend class WindowManager;
-  friend class TransformGizmo;
   WindowManager* m_windowManager = nullptr;
   bool m_nativeUi = false;
   mutable QSize m_loggedWindowSize; // the size the last "Window layout:" line gave (logLayout)
@@ -4682,7 +4680,6 @@ private:
   report::ImportedFile m_importedFiles;
   OcctViewer* m_viewer = nullptr;
   CommandRegistry* m_registry = nullptr;
-  TransformGizmo* m_gizmo = nullptr;
   Ribbon* m_ribbon = nullptr;
   // Floating chrome on macOS: the title bar and ribbon above the view; placed by createPanels().
   QWidget* m_header = nullptr;
@@ -7300,10 +7297,9 @@ private:
   // Windows and Linux, the Docked status bar of macOS), which stops the
   // recording when clicked.
   void registerScriptCommands();
-  // MitCad Plus (app/plus): gizmo, user commands, sketch on a face, knife,
+  // MitCad Plus (app/plus): user commands, sketch on a face, knife,
   // cleanup and SVG export.
   void registerPlusCommands();
-  void refreshTransformGizmo();
   void quickSketchOnFace();
   void knifeSplit();
   void createMacroIndicator();

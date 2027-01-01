@@ -3,12 +3,6 @@
 
 Direct-modeling commands added in this fork, in `app/plus/`.
 
-- `solid.transform_gizmo` shows move, rotate and scale handles on the
-  selected body, face or edge. A face orients the handles to the face
-  normal. `solid.transform_world_axes` switches to the model axes.
-  `solid.transform_pivot` places the pivot on the next click.
-  `solid.transform_values` types the distances, angles and scale. A
-  finished transform is a `move`, `move_face` or `scale` feature.
 - `tools.save_user_command` saves the recorded macro as a command in the
   application data file `user-commands.json`. The saved body, faces, edges
   and sketch become `$selection` placeholders. An optional parameter is

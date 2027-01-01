@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 #include "MainWindow.hpp"
-#include "plus/TransformGizmo.hpp"
 #include "plus/UserCommands.hpp"
 #include "WindowManager.hpp"
 
@@ -1984,9 +1983,6 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
   QMainWindow::resizeEvent(event);
   // Only after the first line (main.cpp logs it once the window shows), and
   // once the resizes in a row are done.
-  if (m_gizmo != nullptr) {
-    m_gizmo->followViewer();
-  }
   if (!m_nativeUi && m_loggedWindowSize.isValid() && size() != m_loggedWindowSize) {
     TestSync::singleShot(0, this, [this] {
       if (size() != m_loggedWindowSize) {
@@ -11151,7 +11147,6 @@ void MainWindow::setSelection(const Selection& items) {
                               .arg(sketchMs)
                               .arg(browserMs);
   }
-  refreshTransformGizmo();
 }
 
 void MainWindow::updateIdleView() {

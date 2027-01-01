@@ -1,9 +1,9 @@
 # MitCad Plus
 
 MitCad Plus is a fork of [MitCad](https://github.com/mitcad/Mitcad) 0.99.0
-with Plasticity-style direct-modeling tools: a transform gizmo, user
-commands, sketch-on-face and knife, cleanup of imported geometry, and SVG
-export of a sketch at true millimetre scale. The FPV And Print tab holds
+with Plasticity-style direct-modeling tools: user commands, sketch-on-face
+and knife, cleanup of imported geometry, and SVG export of a sketch at true
+millimetre scale. The FPV And Print tab holds
 motor mounts, face edits, channels, fit clearance and print preparation.
 The new interface follows the language setting: Russian when that is the
 interface language, English otherwise. The MIT license and the

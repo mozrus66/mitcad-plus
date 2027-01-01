@@ -431,7 +431,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: GitHub Release v0.99.0-plus.1
+      - name: GitHub Release v0.99.0-plus.2
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
@@ -440,10 +440,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $files = @(Get-ChildItem dist\mitcad-plus-*-windows-x64.zip, dist\mitcad-plus-*-windows-x64.exe | ForEach-Object { $_.FullName })
           if ($files.Count -lt 2) { throw 'release files missing' }
-          gh release view v0.99.0-plus.1 --repo $env:GITHUB_REPOSITORY 2>$null
+          gh release view v0.99.0-plus.2 --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload v0.99.0-plus.1 @files --clobber --repo $env:GITHUB_REPOSITORY
+            gh release upload v0.99.0-plus.2 @files --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create v0.99.0-plus.1 @files --repo $env:GITHUB_REPOSITORY --title "MitCad Plus v0.99.0-plus.1" --notes "Windows x64 build of MitCad Plus (MitCad 0.99.0 plus Phase-1 tools and the FPV And Print helpers). Portable zip and NSIS installer. Installs as MitCad Plus so it does not overwrite stock MitCad."
+            gh release create v0.99.0-plus.2 @files --repo $env:GITHUB_REPOSITORY --title "MitCad Plus v0.99.0-plus.2" --notes "Windows x64 build of MitCad Plus. The transform gizmo is removed. Portable zip and NSIS installer. Installs as MitCad Plus so it does not overwrite stock MitCad."
           }
-          gh release view v0.99.0-plus.1 --repo $env:GITHUB_REPOSITORY
+          gh release view v0.99.0-plus.2 --repo $env:GITHUB_REPOSITORY

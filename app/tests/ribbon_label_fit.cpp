@@ -100,10 +100,6 @@ const CommandText kCommandTexts[] = {
     // Own short labels.
     {"sketch.create", {"RibbonLabel", "Sketch"}, {}},
     {"sketch.quick_on_face", {"RibbonLabel", "On Face"}, {}},
-    {"solid.transform_gizmo", {"RibbonLabel", "Gizmo"}, {}},
-    {"solid.transform_world_axes", {"RibbonLabel", "World Axes"}, {}},
-    {"solid.transform_pivot", {"RibbonLabel", "Pivot"}, {}},
-    {"solid.transform_values", {"RibbonLabel", "Values"}, {}},
     {"solid.knife", {"RibbonLabel", "Knife"}, {}},
     {"solid.delete_redundant", {"RibbonLabel", "Clean Up"}, {}},
     {"solid.remove_fillets", {"RibbonLabel", "Defeature"}, {}},
