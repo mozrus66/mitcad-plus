@@ -433,13 +433,13 @@ jobs:
             $env:MITCAD_PLUGIN_DIR = $pluginDir
             & .\mitcad-cli.exe plugin install $pluginZip
             if ($LASTEXITCODE -ne 0) { throw "plugin install failed ($LASTEXITCODE)" }
-            $listed = & .\mitcad-cli.exe plugin list
+            $listed = (& .\mitcad-cli.exe plugin list) -join "`n"
             Write-Host $listed
             if ($listed -notmatch 'mitcad-plus-fpv') { throw "FPV plugin was not installed: $listed" }
             $meshZip = Join-Path $env:GITHUB_WORKSPACE 'dist\mitcad-plus-mesh2solid-plugin.zip'
             & .\mitcad-cli.exe plugin install $meshZip
             if ($LASTEXITCODE -ne 0) { throw "mesh plugin install failed ($LASTEXITCODE)" }
-            $listed = & .\mitcad-cli.exe plugin list
+            $listed = (& .\mitcad-cli.exe plugin list) -join "`n"
             Write-Host $listed
             if ($listed -notmatch 'mitcad-plus-mesh2solid') { throw "mesh plugin was not installed: $listed" }
             foreach ($meshTest in @('mesh2solid_cube.json', 'mesh2solid_cylinder.json', 'mesh2solid_print.json', 'mesh2solid_sphere.json', 'mesh2solid_cone.json', 'mesh2solid_reconstruct_box.json', 'mesh2solid_reconstruct_cylinder.json', 'mesh2solid_reconstruct_sphere.json')) {
