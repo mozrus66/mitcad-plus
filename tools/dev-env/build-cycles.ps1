@@ -420,16 +420,20 @@ if ($Optix) {
   # the CUDA kernels (kernel_optix*.ptx.zst); later options win.
   $cyclesGpuArgs += @('-DWITH_CYCLES_DEVICE_OPTIX=ON', "-DOPTIX_ROOT_DIR=$($Optix -replace '\\', '/')")
 }
-# A restored install keeps the .done stamp, but compile_commands.json lives
-# in the build folder, which the cache does not hold. Reuse the copy saved
-# with the install, or build Cycles again when neither copy is there.
+# A restored install keeps the .done stamp, but compile_commands.json and
+# the standalone program live in the build folder. Reuse the copy of the
+# compile commands saved with the install. Build Cycles again when the
+# stamp is there and either the compile commands or cycles.exe is missing:
+# the check below runs that program, and an older cache holds only the
+# install.
 $cyclesCommands = Join-Path $cyclesBuild 'compile_commands.json'
 $cyclesCommandsInstall = Join-Path $cyclesInstall 'compile_commands.json'
+$cyclesProgram = Join-Path $cyclesBuild 'bin\cycles.exe'
 if (-not (Test-Path $cyclesCommands) -and (Test-Path $cyclesCommandsInstall)) {
   New-Item -ItemType Directory -Force $cyclesBuild | Out-Null
   Copy-Item $cyclesCommandsInstall $cyclesCommands
 }
-if ((Test-Path $cyclesDone) -and -not (Test-Path $cyclesCommands)) {
+if ((Test-Path $cyclesDone) -and (-not (Test-Path $cyclesCommands) -or -not (Test-Path $cyclesProgram))) {
   Remove-Item -Force $cyclesDone
 }
 if (-not (Test-Path $cyclesDone)) {
@@ -647,7 +651,7 @@ $check = Join-Path $Build 'check'
 New-Item -ItemType Directory -Force $check | Out-Null
 $env:Path = (Join-Path $Deps 'bin') + ';' + (Join-Path $oidnInstall 'bin') + ';' +
   (Join-Path $cyclesInstall 'oneapi') + ';' + $env:Path
-Invoke-Native (Join-Path $cyclesBuild 'bin\cycles.exe') @('--background', '--quiet', '--samples', '4',
+Invoke-Native $cyclesProgram @('--background', '--quiet', '--samples', '4',
   '--width', '64', '--height', '48', '--output', (Join-Path $check 'scene.png'),
   (Join-Path $cyclesSrc 'examples\scene_cube_surface.xml'))
 if ((Get-Item (Join-Path $check 'scene.png')).Length -eq 0) { throw 'The test scene rendered an empty image' }

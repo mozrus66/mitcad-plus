@@ -272,6 +272,8 @@ jobs:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\mitcad-render-deps\build\cycles\bin
+            C:\dev\mitcad-render-deps\build\cycles\compile_commands.json
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-
@@ -296,6 +298,8 @@ jobs:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\mitcad-render-deps\build\cycles\bin
+            C:\dev\mitcad-render-deps\build\cycles\compile_commands.json
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   build:
@@ -338,6 +342,8 @@ jobs:
           path: |
             C:\dev\mitcad-render-deps\install
             C:\dev\mitcad-render-deps\vcpkg_installed
+            C:\dev\mitcad-render-deps\build\cycles\bin
+            C:\dev\mitcad-render-deps\build\cycles\compile_commands.json
           key: win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             win-render-${{ hashFiles('vcpkg.json', 'tools/dev-env/versions.sh', 'tools/dev-env/build-cycles.ps1', 'third_party/vcpkg-ports/**', 'triplets/**') }}-
