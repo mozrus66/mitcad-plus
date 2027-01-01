@@ -387,12 +387,9 @@ if ($Cuda) { $cyclesDone = "$cyclesDone-oidn-$oidnStamp" }
 $findEmbree = Join-Path $cyclesSrc 'src\cmake\Modules\FindEmbree.cmake'
 $findEmbreeText = Get-Content -Raw $findEmbree
 if ($findEmbreeText -notmatch 'embree_avx512') {
-  $findEmbreeText = $findEmbreeText.Replace(" embree_avx2`n )", " embree_avx2`n embree_avx512`n )")
-  if ($findEmbreeText -notmatch 'embree_avx512') {
-    $findEmbreeText = $findEmbreeText.Replace(" embree_avx2`r`n )", " embree_avx2`r`n embree_avx512`r`n )")
-  }
-  if ($findEmbreeText -notmatch 'embree_avx512') { throw "Could not add embree_avx512 to $findEmbree" }
-  Set-Content -Path $findEmbree -Value $findEmbreeText -NoNewline
+  $updated = [regex]::Replace($findEmbreeText, '(?m)^(\s*)embree_avx2\s*$', "`$1embree_avx2`n`$1embree_avx512", 1)
+  if ($updated -notmatch 'embree_avx512') { throw "Could not add embree_avx512 to $findEmbree" }
+  Set-Content -Path $findEmbree -Value $updated -NoNewline
 }
 # The GPU devices asked for (never Metal here; OptiX only with -Optix, for
 # the user's own worker).
