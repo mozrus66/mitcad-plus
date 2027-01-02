@@ -41,6 +41,10 @@ pub const MAX_TRIANGLES: usize = 500_000;
 /// Neighbours join a region while their normals differ by at most this.
 const CREASE: f64 = 25.0 * PI / 180.0;
 
+/// Shared boundary edge: the two regions, the endpoint vertices, and one
+/// interior vertex so the two semicircles of a full circle stay distinct.
+type EdgeKey = (usize, usize, u32, u32, u32);
+
 /// A reconstructed solid and what it recognised.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reconstructed {
@@ -724,7 +728,7 @@ fn build(
     }
     let mut body = BoundaryBody::default();
     let mut vertex_of: HashMap<u32, usize> = HashMap::new();
-    let mut edge_of: HashMap<(u32, u32, usize), usize> = HashMap::new();
+    let mut edge_of: HashMap<EdgeKey, usize> = HashMap::new();
 
     // Analytic regions first, then leftover facets.
     for (index, region) in regions.iter().enumerate() {
@@ -785,7 +789,7 @@ fn add_analytic(
     tolerance: f64,
     body: &mut BoundaryBody,
     vertex_of: &mut HashMap<u32, usize>,
-    edge_of: &mut HashMap<(u32, u32, usize), usize>,
+    edge_of: &mut HashMap<EdgeKey, usize>,
 ) -> Result<(), String> {
     let surface = body.surfaces.len();
     body.surfaces.push(boundary_surface(surf));
@@ -872,7 +876,7 @@ fn split_revolution(
             }
             None
         };
-        let Some((_, va)) = pick(&loops[0]) else {
+        if pick(&loops[0]).is_none() {
             body.faces.push(BoundaryFace {
                 surface,
                 reversed,
@@ -881,52 +885,43 @@ fn split_revolution(
             return Ok(());
         };
         // Split both rims at the seam and at the opposite generators, then
-        // build two half walls. The caps already use the same rim edges, so
-        // the split points have to be the rim edges' own vertices.
+        // build two half walls. The caps use the same rim arcs, so the
+        // split points are the rim edges' own vertices.
         let low = ring_vertices(&loops[0], body);
         let high = ring_vertices(&loops[1], body);
-        let Some(ia) = low.iter().position(|&v| v == va) else {
-            return Err("a cylinder wall seam is not on its rim".to_owned());
-        };
-        let ib = high
-            .iter()
-            .enumerate()
-            .min_by(|(_, a), (_, b)| {
-                angle_gap(body.vertices[va], body.vertices[**a], axis_origin, axis)
-                    .partial_cmp(&angle_gap(
-                        body.vertices[va],
-                        body.vertices[**b],
-                        axis_origin,
-                        axis,
-                    ))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .map(|(i, _)| i)
-            .unwrap_or(0);
-        let seam_a = line_edge(body, va, high[ib]);
-        let mid_low = (ia + low.len() / 2) % low.len();
-        let va2 = low[mid_low];
-        let ib2 = high
-            .iter()
-            .enumerate()
-            .min_by(|(_, a), (_, b)| {
-                angle_gap(body.vertices[va2], body.vertices[**a], axis_origin, axis)
-                    .partial_cmp(&angle_gap(
-                        body.vertices[va2],
-                        body.vertices[**b],
-                        axis_origin,
-                        axis,
-                    ))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .map(|(i, _)| i)
-            .unwrap_or(0);
-        let seam_b = line_edge(body, va2, high[ib2]);
+        if low.len() != 2 || high.len() != 2 {
+            return Err("a cylinder wall rim is not two arcs".to_owned());
+        }
+        let va = low[0];
+        let va2 = low[1];
+        let vb = closest_on_rim(body, va, &high, axis_origin, axis);
+        let vb2 = closest_on_rim(body, va2, &high, axis_origin, axis);
+        if vb == vb2 {
+            return Err("a cylinder wall has no opposite rim".to_owned());
+        }
+        let seam_a = line_edge(body, va, vb);
+        let seam_b = line_edge(body, va2, vb2);
         let left = wall_half(
-            &loops[0], &loops[1], ia, mid_low, ib, ib2, seam_a, seam_b, body,
+            body,
+            loops[0][0].0,
+            &loops[1],
+            va,
+            va2,
+            vb,
+            vb2,
+            seam_a,
+            seam_b,
         );
         let right = wall_half(
-            &loops[0], &loops[1], mid_low, ia, ib2, ib, seam_b, seam_a, body,
+            body,
+            loops[0][1].0,
+            &loops[1],
+            va2,
+            va,
+            vb2,
+            vb,
+            seam_b,
+            seam_a,
         );
         if left.len() >= 4 {
             body.faces.push(BoundaryFace {
@@ -955,15 +950,17 @@ fn split_revolution(
 
 fn ring_vertices(ring: &[(usize, bool)], body: &BoundaryBody) -> Vec<usize> {
     ring.iter()
-        .map(|&(edge, forward)| {
-            let e = body.edges[edge];
-            if forward {
-                e.vertices[0]
-            } else {
-                e.vertices[1]
-            }
-        })
+        .map(|&(edge, forward)| loop_start(body, edge, forward))
         .collect()
+}
+
+fn loop_start(body: &BoundaryBody, edge: usize, forward: bool) -> usize {
+    let e = body.edges[edge];
+    if forward {
+        e.vertices[0]
+    } else {
+        e.vertices[1]
+    }
 }
 
 fn angle_gap(a: [f64; 3], b: [f64; 3], origin: [f64; 3], axis: [f64; 3]) -> f64 {
@@ -975,37 +972,108 @@ fn angle_gap(a: [f64; 3], b: [f64; 3], origin: [f64; 3], axis: [f64; 3]) -> f64 
     d.acos()
 }
 
-fn path_between(ring: &[(usize, bool)], from: usize, to: usize) -> Vec<(usize, bool)> {
-    let n = ring.len();
-    let mut out = Vec::new();
-    let mut i = from;
-    while i != to && out.len() <= n {
-        out.push(ring[i]);
-        i = (i + 1) % n;
+fn closest_on_rim(
+    body: &BoundaryBody,
+    vertex: usize,
+    rim: &[usize],
+    origin: [f64; 3],
+    axis: [f64; 3],
+) -> usize {
+    rim.iter()
+        .copied()
+        .min_by(|&a, &b| {
+            angle_gap(body.vertices[vertex], body.vertices[a], origin, axis)
+                .partial_cmp(&angle_gap(
+                    body.vertices[vertex],
+                    body.vertices[b],
+                    origin,
+                    axis,
+                ))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .unwrap_or(rim[0])
+}
+
+fn curve_midpoint(body: &BoundaryBody, edge: usize) -> [f64; 3] {
+    let e = body.edges[edge];
+    let t = 0.5 * (e.range[0] + e.range[1]);
+    match body.curves[e.curve] {
+        BoundaryCurve::Line { origin, dir } => add(origin, scale(dir, t)),
+        BoundaryCurve::Ellipse {
+            center,
+            normal,
+            major_dir,
+            major,
+            minor,
+        } => {
+            let side = cross(normal, major_dir);
+            add(
+                center,
+                add(
+                    scale(major_dir, major * t.cos()),
+                    scale(side, minor * t.sin()),
+                ),
+            )
+        }
+        BoundaryCurve::BSpline { .. } => body.vertices[e.vertices[0]],
     }
-    out
 }
 
 fn wall_half(
-    low: &[(usize, bool)],
+    body: &BoundaryBody,
+    bottom_edge: usize,
     high: &[(usize, bool)],
-    low_from: usize,
-    low_to: usize,
-    high_from: usize,
-    high_to: usize,
-    seam_start: usize,
-    seam_end: usize,
-    _body: &BoundaryBody,
+    va: usize,
+    va2: usize,
+    vb: usize,
+    vb2: usize,
+    seam_a: usize,
+    seam_b: usize,
 ) -> Vec<(usize, bool)> {
-    let mut face = path_between(low, low_from, low_to);
-    face.push((seam_end, true));
-    let mut back = path_between(high, high_to, high_from);
-    back.reverse();
-    for (edge, forward) in back {
-        face.push((edge, !forward));
+    let ends = body.edges[bottom_edge].vertices;
+    let bottom = if ends == [va, va2] {
+        (bottom_edge, true)
+    } else if ends == [va2, va] {
+        (bottom_edge, false)
+    } else {
+        return Vec::new();
+    };
+    let toward = curve_midpoint(body, bottom_edge);
+    // The matching top arc is the one whose middle lies over this half.
+    let Some(top) = arc_ends_toward(body, high, vb2, vb, toward) else {
+        return Vec::new();
+    };
+    vec![
+        bottom,
+        (seam_b, body.edges[seam_b].vertices[0] == va2),
+        top,
+        (seam_a, body.edges[seam_a].vertices[0] == vb),
+    ]
+}
+
+fn arc_ends_toward(
+    body: &BoundaryBody,
+    ring: &[(usize, bool)],
+    from: usize,
+    to: usize,
+    toward: [f64; 3],
+) -> Option<(usize, bool)> {
+    let mut best = None;
+    for &(edge, _) in ring {
+        let e = body.edges[edge];
+        let forward = if e.vertices == [from, to] {
+            true
+        } else if e.vertices == [to, from] {
+            false
+        } else {
+            continue;
+        };
+        let gap = distance(curve_midpoint(body, edge), toward);
+        if best.is_none_or(|(_, _, best_gap)| gap < best_gap) {
+            best = Some((edge, forward, gap));
+        }
     }
-    face.push((seam_start, false));
-    face
+    best.map(|(edge, forward, _)| (edge, forward))
 }
 
 fn add_closed_surface(
@@ -1161,7 +1229,7 @@ fn add_facets(
     tolerance: f64,
     body: &mut BoundaryBody,
     vertex_of: &mut HashMap<u32, usize>,
-    edge_of: &mut HashMap<(u32, u32, usize), usize>,
+    edge_of: &mut HashMap<EdgeKey, usize>,
 ) -> Result<(), String> {
     // Merge coplanar neighbours inside the leftover region, then one planar
     // face per group.
@@ -1331,7 +1399,7 @@ fn chain_edges(
     tolerance: f64,
     body: &mut BoundaryBody,
     vertex_of: &mut HashMap<u32, usize>,
-    edge_of: &mut HashMap<(u32, u32, usize), usize>,
+    edge_of: &mut HashMap<EdgeKey, usize>,
 ) -> Result<Vec<(usize, bool)>, String> {
     let n = loop_verts.len();
     let points: Vec<[f64; 3]> = loop_verts
@@ -1340,41 +1408,26 @@ fn chain_edges(
         .collect();
     if let Some((center, normal, radius)) = fit_circle(&points, tolerance) {
         let ref_dir = perpendicular(normal);
-        let curve = circle_curve(body, center, normal, ref_dir, radius);
-        // Split into arcs of at most half a turn, using existing vertices.
-        let mut marks = vec![0usize];
-        let mut last_angle = angle_on(points[0], center, normal, ref_dir);
-        let start_angle = last_angle;
-        for i in 1..n {
-            let a = angle_on(points[i], center, normal, ref_dir);
-            let mut delta = a - last_angle;
-            while delta < 0.0 {
-                delta += TAU;
-            }
-            if delta > PI - 1e-6 {
-                marks.push(i);
-                last_angle = a;
-            }
-        }
-        let _ = start_angle;
-        if marks.len() == 1 {
-            marks.push(n / 2);
-        }
-        marks.push(n);
+        // Both faces on this rim split it at the same two vertices, so they
+        // share the arcs whichever way each loop walks.
+        let mut marks = circle_marks(loop_verts, &points);
+        marks.sort_unstable();
         let mut edges = Vec::new();
-        for w in marks.windows(2) {
-            let i0 = w[0];
-            let i1 = w[1] % n;
+        for w in 0..marks.len() {
+            let i0 = marks[w];
+            let i1 = marks[(w + 1) % marks.len()];
+            let arc = arc_vertices(loop_verts, i0, i1);
             let v0 = loop_verts[i0];
             let v1 = loop_verts[i1];
             let a0 = vertex(body, vertex_of, mesh, v0);
             let a1 = vertex(body, vertex_of, mesh, v1);
-            snap_to_circle(body, a0, center, normal, radius);
-            snap_to_circle(body, a1, center, normal, radius);
-            let key = edge_key_region(v0, v1, region, owner, mesh);
+            let key = edge_key_region(&arc, region, owner, mesh);
             let edge = if let Some(&e) = edge_of.get(&key) {
                 e
             } else {
+                snap_to_circle(body, a0, center, normal, radius);
+                snap_to_circle(body, a1, center, normal, radius);
+                let curve = circle_curve(body, center, normal, ref_dir, radius);
                 // Edges run along increasing angle, from vertices[0] to
                 // vertices[1], whichever way this loop walks them.
                 let t0 = angle_on(body.vertices[a0], center, normal, ref_dir);
@@ -1419,7 +1472,11 @@ fn chain_edges(
         let v1 = loop_verts[j % n];
         let a0 = vertex(body, vertex_of, mesh, v0);
         let a1 = vertex(body, vertex_of, mesh, v1);
-        let key = edge_key_region(v0, v1, region, owner, mesh);
+        let mut run: Vec<u32> = (i..=j.min(n)).map(|k| loop_verts[k % n]).collect();
+        if run.last() != Some(&v1) {
+            run.push(v1);
+        }
+        let key = edge_key_region(&run, region, owner, mesh);
         let edge = if let Some(&e) = edge_of.get(&key) {
             e
         } else {
@@ -1437,20 +1494,51 @@ fn chain_edges(
     Ok(edges)
 }
 
-fn edge_key_region(
-    a: u32,
-    b: u32,
-    region: usize,
-    owner: &[usize],
-    mesh: &TriangleMesh,
-) -> (u32, u32, usize) {
-    let other = mesh_neighbors(mesh, a, b)
-        .into_iter()
-        .map(|t| owner[t])
-        .find(|&r| r != region)
+fn circle_marks(loop_verts: &[u32], points: &[[f64; 3]]) -> Vec<usize> {
+    let n = loop_verts.len();
+    let start = (0..n).min_by_key(|&i| loop_verts[i]).unwrap_or(0);
+    let opposite = (0..n)
+        .filter(|&i| i != start)
+        .max_by(|&a, &b| {
+            distance(points[a], points[start])
+                .partial_cmp(&distance(points[b], points[start]))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .unwrap_or((start + n / 2) % n);
+    vec![start, opposite]
+}
+
+fn arc_vertices(loop_verts: &[u32], from: usize, to: usize) -> Vec<u32> {
+    let n = loop_verts.len();
+    let mut out = vec![loop_verts[from]];
+    let mut i = from;
+    while i != to && out.len() <= n {
+        i = (i + 1) % n;
+        out.push(loop_verts[i]);
+    }
+    out
+}
+
+fn edge_key_region(arc: &[u32], region: usize, owner: &[usize], mesh: &TriangleMesh) -> EdgeKey {
+    let a = arc[0];
+    let b = *arc.last().unwrap_or(&a);
+    let other = arc
+        .windows(2)
+        .find_map(|pair| {
+            mesh_neighbors(mesh, pair[0], pair[1])
+                .into_iter()
+                .map(|t| owner[t])
+                .find(|&r| r != region)
+        })
         .unwrap_or(region);
     let (lo, hi) = if a < b { (a, b) } else { (b, a) };
-    (lo, hi, region.min(other) * 1_000_003 + region.max(other))
+    let interior = arc
+        .iter()
+        .copied()
+        .filter(|&v| v != a && v != b)
+        .min()
+        .unwrap_or(u32::MAX);
+    (region.min(other), region.max(other), lo, hi, interior)
 }
 
 fn fit_circle(points: &[[f64; 3]], tolerance: f64) -> Option<([f64; 3], [f64; 3], f64)> {
@@ -1725,6 +1813,37 @@ mod tests {
             }
         }
         assert!(uses.iter().all(|&count| count == 2), "edge uses {uses:?}");
+        let mut faces_of = vec![Vec::new(); boundary.edges.len()];
+        for (face_index, face) in boundary.faces.iter().enumerate() {
+            for loop_ in &face.loops {
+                let mut seen = HashSet::new();
+                let mut prev = None;
+                for &(edge, forward) in loop_ {
+                    assert!(seen.insert(edge), "face {face_index} repeats edge {edge}");
+                    faces_of[edge].push(face_index);
+                    let start = if forward {
+                        boundary.edges[edge].vertices[0]
+                    } else {
+                        boundary.edges[edge].vertices[1]
+                    };
+                    let end = if forward {
+                        boundary.edges[edge].vertices[1]
+                    } else {
+                        boundary.edges[edge].vertices[0]
+                    };
+                    if let Some(previous) = prev {
+                        assert_eq!(previous, start, "face {face_index} loop breaks");
+                    }
+                    prev = Some(end);
+                }
+            }
+        }
+        assert!(
+            faces_of
+                .iter()
+                .all(|faces| faces.len() == 2 && faces[0] != faces[1]),
+            "edges not shared by two faces: {faces_of:?}"
+        );
         let mut forward = vec![0i32; boundary.edges.len()];
         for face in &boundary.faces {
             for loop_ in &face.loops {
@@ -1781,6 +1900,19 @@ mod tests {
             built.boundary.faces.len()
         );
         assert_closed_shell(&built.boundary);
+        for edge in &built.boundary.edges {
+            if matches!(
+                built.boundary.curves[edge.curve],
+                BoundaryCurve::Line { .. }
+            ) {
+                let a = built.boundary.vertices[edge.vertices[0]];
+                let b = built.boundary.vertices[edge.vertices[1]];
+                assert!(
+                    (a[0] - b[0]).abs() < 1e-6 && (a[1] - b[1]).abs() < 1e-6,
+                    "seam {a:?} {b:?}"
+                );
+            }
+        }
     }
 
     #[test]
